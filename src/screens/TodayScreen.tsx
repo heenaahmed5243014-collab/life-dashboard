@@ -53,7 +53,6 @@ const PILL_ORDER = [/gym/i, QUIET_RE, /fun night/i];
 const FOCUS_KEY = 'ld:focus';
 const readFocus = () => { try { return localStorage.getItem(FOCUS_KEY) === '1'; } catch { return false; } };
 
-const NAME = 'Heena';
 const CAP = 7; // lines shown in the lists before "Show more"
 const DAY_KEY = 'ld:todayDay';
 /** How far ahead the date strip and month view go. */
@@ -111,7 +110,7 @@ export default function TodayScreen() {
   const hour = new Date().getHours();
 
   const title = isToday
-    ? `${hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'}, ${NAME}`
+    ? 'Today'
     : day === addDays(now, 1) ? 'Tomorrow' : longDate(day).split(' ')[0];
   const special = plan.routines.filter((r) => PILL_ORDER.some((re) => re.test(r.routine.title)))
     .sort((a, b) => PILL_ORDER.findIndex((re) => re.test(a.routine.title)) - PILL_ORDER.findIndex((re) => re.test(b.routine.title)));
@@ -130,8 +129,8 @@ export default function TodayScreen() {
               <span className="greet">
                 <img src="/img/focus.png" alt="" className="greet-avatar" />
                 <span className="greet-text">
-                  <span className="greet-small">Good {hour < 12 ? 'morning ☀️' : hour < 18 ? 'afternoon 🌤️' : 'evening 🌙'}</span>
-                  <h1 className="h1 greet-name">{NAME}</h1>
+                  <span className="greet-small">{hour < 12 ? '☀️ Morning' : hour < 18 ? '🌤️ Afternoon' : '🌙 Evening'}</span>
+                  <h1 className="h1 greet-name">Today</h1>
                 </span>
               </span>
             ) : <h1 className="h1">{title}</h1>}
@@ -425,7 +424,7 @@ function TodayBody() {
     <div className="card hero">
       <div className="between"><span className="eyebrow">Top 3 today</span><span className="count">{data.top.length}/3</span></div>
       {data.top.length
-        ? <div className="list in-card">{data.top.map((t) => <ItemRow key={t.id} task={t} />)}</div>
+        ? <div className="list in-card top3">{data.top.map((t) => <ItemRow key={t.id} task={t} />)}</div>
         : <p className="empty-note">Nothing picked yet. Star things on your lists, or let me pick.</p>}
       {data.top.length < 3 && pickable.length > 0 && (
         <div className="row"><button type="button" className="btn small" onClick={pickForMe}>Pick for me</button></div>
@@ -654,7 +653,7 @@ function TodayBody() {
       {customising && <CustomiseSheet desktop={desktop} onClose={() => setCustomising(false)} />}
     </>
   );
-  const calm = <div className="calm">{funNight ? 'It’s fun night. Close the laptop and go enjoy it. 💗' : evening ? 'Close the laptop and go enjoy your evening. 💗' : 'After this: enjoy life and stop stressing. 💗'}</div>;
+  const calm = <div className="calm">{funNight ? 'Fun night. The laptop can close now 💗' : evening ? 'That’s the day. The laptop can close now 💗' : 'That’s everything for now 💗'}</div>;
 
   // Desktop: your day on the left, a side column for what's next, what's slipping, money and progress.
   if (desktop) {

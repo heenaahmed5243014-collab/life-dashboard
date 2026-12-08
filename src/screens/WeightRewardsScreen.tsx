@@ -62,7 +62,7 @@ function MilestoneRow({ m, isNext, disabled }: { m: Milestone; isNext: boolean; 
     if (r) store.updateReward(r.id, { title: t, emoji });
     else store.addReward({ kg: m.kg, target_lb: m.lb, title: t, emoji, ...(m.reached ? {} : {}) });
     setEditing(false);
-    toast({ message: m.reached ? `${emoji} ${t}: you’ve already earned this one!` : `${emoji} ${t} waits for you at ${fix(m.lb)} lb` });
+    toast({ message: m.reached ? `${emoji} ${t}: you’ve already earned this one` : `${emoji} ${t} waits for you at ${fix(m.lb)} lb` });
   };
   return (
     <li className={`wr-row${m.reached ? ' reached' : ''}${isNext ? ' next' : ''}`}>

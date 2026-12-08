@@ -24,7 +24,7 @@ export default function ChoosePrize({ m, onClose }: { m: Milestone; onClose: () 
     setWon(true);
     setTimeout(() => {
       store.updateReward(chosen.id, { kg: m.kg, target_lb: m.lb, unlocked_on: today() });
-      toast({ message: `🎉 ${chosen.emoji ?? '🎁'} ${chosen.title} is yours. You earned it!` });
+      toast({ message: `🎉 ${chosen.emoji ?? '🎁'} ${chosen.title} is yours. You earned it` });
       onClose();
     }, 900);
   };
@@ -50,7 +50,7 @@ export default function ChoosePrize({ m, onClose }: { m: Milestone; onClose: () 
           ))}
           <div className="pz-pocket" style={{ top: pocketTop }}>
             <span className="pz-confetti" aria-hidden="true">🎉</span>
-            <h2 className="pz-title">You hit −{m.kg} kg!</h2>
+            <h2 className="pz-title">You hit −{m.kg} kg</h2>
             <p className="pz-sub">{chosen ? `${chosen.emoji ?? '🎁'} ${chosen.title}` : 'Tap a prize to choose it'}</p>
             <div className="pz-btns">
               <button type="button" className="pz-btn primary" disabled={!chosen || won} onClick={confirm}>{chosen ? 'This one!' : 'Pick one'}</button>

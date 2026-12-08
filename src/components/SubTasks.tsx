@@ -49,7 +49,7 @@ export default function SubTasks({ task }: { task: Task }) {
   const toggle = (s: Task) => {
     const finishing = s.status === 'open';
     store.updateTask(s.id, finishing ? { status: 'done', closed_at: new Date().toISOString(), starred: false } : { status: 'open', closed_at: null });
-    if (finishing) toast({ message: done + 1 === steps.length ? `All steps done! Tick off “${task.title}” too? 🎉` : cheer() });
+    if (finishing) toast({ message: done + 1 === steps.length ? `All steps done. Tick off “${task.title}” too? 🎉` : cheer() });
   };
   const ask = async () => {
     setBusy(true); setProblem(null);
