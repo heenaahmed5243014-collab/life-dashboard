@@ -2320,3 +2320,101 @@ body.cp-dragging, body.cp-dragging * { user-select: none; -webkit-user-select: n
 .em-mail-more summary { list-style: none; cursor: pointer; padding: 4px 8px; border-radius: 10px; font-weight: 700; }
 .em-mail-more summary::-webkit-details-marker { display: none; }
 .em-mail-more[open] > .link-btn { position: absolute; right: 0; top: 100%; z-index: 5; background: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); white-space: nowrap; }
+
+/* =====================================================================
+   Dark theme: same layout and colours, on a deep charcoal background.
+   Lime stays the highlight; cards are lifted charcoal.
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #111112; --card: #1C1C1E; --solid: #232325; --ink: #F2F2F0; --muted: #9A9A9E; --line: #2C2C2F; --edge: #2C2C2F; --ring: #6A6A6E;
+  --accent: #E4F35A; --accent-dark: #D2E244; --accent-soft: #2E3214; --accent-edge: #5A6220;
+  --lime-soft: #2A2E14;
+  --sage: #5FC46E; --sage-text: #8BD896; --sage-soft: #1E2E21;
+  --amber: #F59A55; --amber-text: #F5B17E; --amber-soft: #33241A;
+  --pink: #FF6F9F; --pink-soft: #3A1E28;
+  --violet: #F2F2F0; --violet-soft: #2A2A2D;
+  --yellow-text: #111112; --red: #FF6B6F;
+  --glass-edge: #2C2C2F;
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+html, body, html[data-layout="desktop"] body { background: var(--bg); color: var(--ink); }
+body::before, html[data-layout="desktop"] body::before {
+  background: radial-gradient(40vmax 30vmax at 85% 0%, rgba(255, 255, 255, 0.05), transparent 70%), linear-gradient(180deg, #151516 0%, #0E0E0F 100%);
+}
+
+/* Surfaces */
+.card, .routine-card, .area-tile, .project-card, .empty, .filed-card, .capture-card, .planner, .routine-tile,
+.list > .row, .list > .plain-row, .recent-list li, .check-row, .quick-tile, .area-line, .bill-row, .folded-card, .move-card, .nw-card,
+.glance-item {
+  background: var(--card); border-color: var(--line); color: var(--ink);
+}
+.in-card .check-row, .list.in-card > .row { background: transparent; border: none; box-shadow: none; }
+.card.slip { background: #2A1F18; border-color: #3A2A1F; }
+.nav, .topbar { background: rgba(24, 24, 26, 0.9); border-color: var(--line); }
+.sheet { background: #19191B; border-color: var(--line); }
+.sheet-backdrop { background: rgba(0, 0, 0, 0.55); }
+input, textarea, select { background: var(--solid); color: var(--ink); border-color: var(--line); }
+input::placeholder, textarea::placeholder { color: #6E6E72; }
+
+/* Buttons and pills */
+.btn:not(.primary), .chip:not(.on), .duo-btn, .icon-btn, .round-btn, .pin-key, .day-pill:not(.on), .month-day:not(.on) {
+  background: var(--solid); color: var(--ink); border-color: var(--line);
+}
+.btn.primary, .primary, .nav-plus, .fab-low, .fab { background: var(--lime); border-color: var(--lime); color: #111112; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+.nav-plus:active, .primary:active { background: var(--accent-dark); }
+.primary:disabled { background: #3A3A3D; color: #77777B; }
+.chip.on, .day.on, .move-tab.on, .seg.on, .day-pill.on, .month-day.on, .custom-col button.on, .switch.on { background: var(--ink); border-color: var(--ink); color: #111112; }
+.chip.on .dot { box-shadow: 0 0 0 2px #111112; }
+.segmented, .custom-col { background: #232325; }
+.link-btn, a, .see-all { color: var(--ink); text-decoration-color: rgba(255, 255, 255, 0.3); }
+.tab { color: var(--muted); }
+.tab.on, html[data-layout="desktop"] .tab.on { background: #2A2A2D; color: var(--ink); box-shadow: none; }
+.day-pill-dot { background: var(--lime); }
+.toast { background: var(--ink); color: #111112; }
+.pill, .p-violet, .p-sage, .p-pink { background: #2A2A2D; color: var(--ink); }
+.tag { background: #2A2A2D; color: var(--muted); }
+.t-violet { background: #2A2A2D; color: #C8C8CC; }
+.tag-today, .t-pink, .glance-tag, .nw-change, .dial-pct, .move-tab.on .move-tab-count { background: var(--lime); color: #111112; }
+
+/* Ticks and bars */
+.box { background: transparent; border-color: #5A5A5E; }
+.tick[aria-pressed="true"] .box, .row.is-done .box, .check-row.done .box { background: var(--lime); border-color: var(--lime); color: #111112; }
+.bar, .mr-bar { background: #2C2C2F; }
+.bar i, .progress .bar i, .mr-bar i { background: var(--lime); }
+
+/* Small tiles inside cards */
+.body-stats > div, .mr-head > div, .dial-part, .move-stats > div, .earlier-row, .duo-ic, .emoji-tile, .t-emoji, .folded-emoji, .greet-avatar { background: #2A2A2D; box-shadow: none; }
+.dial-part.now, .quick-tile.on, .pp-add, .mr-save { background: var(--lime-soft) !important; color: var(--ink); border-color: var(--accent-edge); }
+.mr-save b { color: var(--lime); }
+.mr-tips { background: #2A1F18; }
+.calm { background: var(--sage-soft); color: var(--sage-text); }
+.wallet-card.w0 { background: #1E2E21; }
+.wallet-card.w1 { background: #33241A; }
+.wallet-card.w2 { background: #2A2A2D; }
+.day-pill.on .day-dots i, .month-day.on .day-dots i { box-shadow: 0 0 0 1.5px #111112; }
+.deck-handle { background: rgba(255, 255, 255, 0.08); color: #8A8A8E; }
+.deck-handle:hover, .deck-handle:focus-visible { background: #2A2A2D; color: var(--ink); }
+.deck-over-before::before, .deck-over-after::after { background: var(--lime); }
+body.deck-dragging .deck-end { border-color: #3A3A3D; }
+body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-col-over { border-color: var(--lime); }
+.mode-switch { background: #232325; border-color: var(--line); box-shadow: none; }
+.sleep-card { background: linear-gradient(180deg, rgba(70, 70, 255, 0.16), rgba(255, 79, 139, 0.12)), var(--card); }
+.slot-item { background: #232325; }
+.pool-chip { background: #232325; border-color: var(--line); }
+
+/* Dark: social media, email, content and clients */
+.smm-job, .em-row, .em-stats button, .cp-day, .cp-row, .cp-drop, .cp-suggest, .cl-next, .cl-step, .ob-row, .em-mail, .em-mail-more[open] > .link-btn {
+  background: #252527; border-color: var(--line); color: var(--ink);
+}
+.smm-agent-badge, .smm-output, .smm-brief, .em-paste textarea, .cl-box { background: #2C2C2F; color: var(--ink); border-color: var(--line); }
+.cl-box { border-color: #6A6A6E; }
+.em-stats button.on, .em-stats button[aria-pressed="true"] { background: var(--ink); color: #111112; }
+.cp-status { background: #2C2C2F; color: #C8C8CC; }
+.cp-status.st-draft { background: #3A2617; color: #F5B17E; }
+.cl-bar { background: #2C2C2F; }
+.cp-day.other, .cp-day.out { background: #18181A; }
+.ob-ring { background: conic-gradient(var(--cc) var(--p), #333336 0); }
+.cp-day.now { border-color: var(--lime); }
+.cp-day.now .cp-num { background: var(--lime); color: #111112; }
+.cp-day.drop-over { border-color: var(--lime); background: var(--lime-soft); }
