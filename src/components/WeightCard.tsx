@@ -119,7 +119,7 @@ export default function WeightCard() {
       {toChoose && (
         <button type="button" className="prize-banner" onClick={() => setChoosing(true)}>
           <span className="prize-banner-emoji" aria-hidden="true">🎉</span>
-          <span><b>You hit −{toChoose.kg} kg</b><span className="note"> Choose your prize</span></span>
+          <span><b>You hit −{toChoose.kg} kg!</b><span className="note"> Choose your prize</span></span>
           <span aria-hidden="true">›</span>
         </button>
       )}

@@ -68,7 +68,7 @@ export default function MorningDebrief({ onClose }: { onClose: () => void }) {
         <span className="eyebrow">{hour < 12 ? 'Morning debrief' : 'Today’s debrief'}</span>
         <button type="button" className="link-btn quiet" onClick={onClose} aria-label="Close the debrief">Hide</button>
       </div>
-      <h2 className="debrief-title">{hour < 12 ? 'This morning ☀️' : hour < 17 ? 'Here’s the rest of today' : 'Here’s your evening'}</h2>
+      <h2 className="debrief-title">{hour < 12 ? 'Good morning, Heena ☀️' : hour < 17 ? 'Here’s the rest of today' : 'Here’s your evening'}</h2>
       <p className="note">{longDate(now)} · {plan.timed.length + plan.routines.length === 0 && top.length === 0 ? 'A clear day. Pick one thing that would make it feel good.' : `${plan.timed.length} planned · ${plan.routines.length} routine${plan.routines.length === 1 ? '' : 's'} · ${top.length}/3 in your Top 3`}</p>
 
       {top.length > 0 && (

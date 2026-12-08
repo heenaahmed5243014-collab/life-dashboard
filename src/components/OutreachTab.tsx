@@ -46,7 +46,7 @@ export default function OutreachTab({ area, ready }: { area: Domain; ready: bool
     const ch = stageChange(l, target, now);
     store.updateLead(l.id, ch);
     if (ch.follow_up) toast({ message: `Follow-up set for ${shortDate(ch.follow_up)}` });
-    else if (target === 'won') toast({ message: 'Won 🎉' });
+    else if (target === 'won') toast({ message: 'Won! 🎉' });
   };
 
   return (
