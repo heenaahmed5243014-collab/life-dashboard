@@ -24,6 +24,7 @@ import CancelReminders from '../components/CancelReminders';
 import SmmCard from '../components/SmmCard';
 import EmailCard from '../components/EmailCard';
 import OnboardCard from '../components/OnboardCard';
+import QuestCard from '../components/QuestCard';
 import { onboardingProgress } from '../onboarding';
 import { PinGate, useMoneyMask } from '../pin';
 import WeightCard, { WeightHidden } from '../components/WeightCard';
@@ -578,6 +579,7 @@ function TodayBody() {
     smm: <SmmCard />,
     email: <EmailCard />,
     onboard: <OnboardCard />,
+    quest: <QuestCard world={{ now, tasks: store.tasks, top: data.top, todos: also, routines: data.routines, steps: store.steps, allRoutines: store.routines, clients: store.clients, posts: store.posts, work: work.active }} />,
     subs: !work.active && (store.bills ?? []).some((b) => b.active && b.cancel_by && daysBetween(now, b.cancel_by) <= 7) ? <CancelReminders /> : null,
     mirror: mirror && !work.active ? <MirrorCard day={now} /> : null,
     todos: (

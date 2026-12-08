@@ -2418,3 +2418,24 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .cp-day.now { border-color: var(--lime); }
 .cp-day.now .cp-num { background: var(--lime); color: #111112; }
 .cp-day.drop-over { border-color: var(--lime); background: var(--lime-soft); }
+
+/* Daily quest board */
+.quest-meta { display: inline-flex; align-items: center; gap: 8px; }
+.quest-bar { display: flex; gap: 4px; }
+.quest-bar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); transition: background 0.3s; }
+.quest-bar i.on { background: var(--lime); }
+.quest-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.quest { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 6px; border-radius: 14px; background: #252527; }
+.quest-tick { width: 40px; height: 40px; flex: none; border-radius: 12px; border: 1.5px dashed #5A5A5E; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0; }
+.quest-emoji { font-size: 20px; line-height: 1; }
+.quest.done .quest-tick { border: none; background: var(--lime); color: #111112; font-weight: 700; }
+.quest.done .quest-emoji { font-size: 18px; }
+.quest-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.quest-main b { font-weight: 600; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quest.done .quest-main b { text-decoration: line-through; color: var(--muted); }
+.quest-go { flex: none; }
+.quest-win { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--lime-soft); color: var(--lime); font-weight: 600; font-size: 0.9rem; }
+.quest-card.cleared { border-color: var(--accent-edge); }
+.quest-repick { align-self: flex-start; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .quest-bar i { transition: none; } }
+.fold-btn { background: #2A2A2D; color: #9A9A9E; }
