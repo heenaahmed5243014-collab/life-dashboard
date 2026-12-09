@@ -163,7 +163,7 @@ function Import() {
       <input ref={file} type="file" accept=".json,.cluedata,.csv,.txt,application/json,text/*" hidden onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
       <details className="cy-paste">
         <summary>No file? Paste your period dates instead</summary>
-        <textarea className="smm-brief" rows={3} value={paste} placeholder="2026-11-06, 2026-11-07, 2026-11-08…" onChange={(e) => { setPaste(e.target.value); setRows(e.target.value.trim() ? readDateList(e.target.value) : null); }} />
+        <textarea className="smm-brief" rows={3} value={paste} placeholder="2026-11-06, 2026-11-07, 2026-11-08…" onChange={(e) => { setPaste(e.target.value); const t = e.target.value.trim(); setRows(t ? (/^[[{]/.test(t) || /period|bleed|menstru/i.test(t) ? readClueExport(t) : readDateList(t)) : null); }} />
       </details>
       {rows && rows.length > 0 && (
         <div className="cy-preview">
