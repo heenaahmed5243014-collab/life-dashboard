@@ -1,5 +1,5 @@
 // Cycle on Today: cycle day, phase and when the next period is due.
-// Days come from Clue through Apple Health (see the Cycle screen), or are tapped in here.
+// Logged in the dashboard (the Cycle screen), imported from Clue, or synced from Apple Health.
 import { useStore } from '../store';
 import { useToast } from '../toast';
 import { go } from '../router';
@@ -24,11 +24,11 @@ export default function CycleCard() {
     <section className="card cycle-card" aria-label="Cycle">
       <div className="between">
         <span className="eyebrow">🌙 Cycle</span>
-        <button type="button" className="link-btn" onClick={() => go('/cycle')}>{store.periods.some((p) => p.source === 'apple health') ? 'Details' : 'Connect Clue'}</button>
+        <button type="button" className="link-btn" onClick={() => go('/cycle')}>Calendar</button>
       </div>
-      {!store.periodsReady && <p className="note">Needs database update 20 to save.</p>}
+      {!store.periodsReady && <p className="note">Needs database updates 20 and 21 to save.</p>}
       {c.day === null ? (
-        <p className="note">No period days yet. Connect Clue through Apple Health, or tap below on the first day of your next period.</p>
+        <p className="note">No period days yet. Open the calendar to tap in your last period, or bring your history over from Clue.</p>
       ) : (
         <>
           <div className="cycle-head">
@@ -46,9 +46,12 @@ export default function CycleCard() {
           {ph && <p className="note">{ph.note}</p>}
         </>
       )}
-      <button type="button" className={`btn small${todayOn ? '' : ' primary'} cycle-btn`} onClick={toggle} disabled={!store.periodsReady}>
-        {todayOn ? 'Not a period day' : '🩸 Period today'}
-      </button>
+      <div className="row cycle-btns">
+        <button type="button" className={`btn small${todayOn ? '' : ' primary'}`} onClick={toggle} disabled={!store.periodsReady}>
+          {todayOn ? 'Not a period day' : '🩸 Period today'}
+        </button>
+        <button type="button" className="btn small" onClick={() => go('/cycle/log')}>Log symptoms</button>
+      </div>
     </section>
   );
 }

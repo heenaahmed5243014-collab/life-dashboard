@@ -157,7 +157,15 @@ export const DEFAULT_DOMAINS: Omit<Domain, 'id'>[] = [
 
 export interface PeriodDay {
   day: Day;
-  source: 'manual' | 'apple health';
+  source: 'manual' | 'apple health' | 'clue';
+}
+
+export type Flow = 'spotting' | 'light' | 'medium' | 'heavy';
+export interface CycleLog {
+  day: Day;
+  flow: Flow | null;
+  symptoms: string[];
+  note: string;
 }
 
 export interface WaterDay {

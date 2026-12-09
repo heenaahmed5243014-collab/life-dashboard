@@ -54,3 +54,44 @@ export const PHASES: Record<Phase, { emoji: string; label: string; note: string 
   fertile: { emoji: '🌸', label: 'Fertile window', note: 'Often your most social, confident days.' },
   luteal: { emoji: '🍂', label: 'Luteal', note: 'Energy can dip towards the end. Leave some room in the plan.' },
 };
+
+/** Predicted period and fertile days for the next few cycles, for the calendar. */
+export function forecast(c: CycleInfo, cycles = 3): { period: Set<Day>; fertile: Set<Day> } {
+  const period = new Set<Day>();
+  const fertile = new Set<Day>();
+  const last = c.periods[c.periods.length - 1];
+  if (!last) return { period, fertile };
+  for (let k = 0; k <= cycles; k++) {
+    const start = addDays(last.start, c.cycleLen * k);
+    if (k > 0) for (let i = 0; i < c.periodLen; i++) period.add(addDays(start, i));
+    const ov = addDays(start, c.cycleLen - 14 - 1);
+    for (let i = -4; i <= 1; i++) fertile.add(addDays(ov, i));
+  }
+  return { period, fertile };
+}
+
+export const SYMPTOMS: { key: string; emoji: string; label: string }[] = [
+  { key: 'cramps', emoji: '😣', label: 'Cramps' },
+  { key: 'headache', emoji: '🤕', label: 'Headache' },
+  { key: 'bloating', emoji: '🎈', label: 'Bloating' },
+  { key: 'tired', emoji: '😴', label: 'Tired' },
+  { key: 'low', emoji: '🌧️', label: 'Low mood' },
+  { key: 'irritable', emoji: '😤', label: 'Irritable' },
+  { key: 'anxious', emoji: '😰', label: 'Anxious' },
+  { key: 'happy', emoji: '😊', label: 'Good mood' },
+  { key: 'energetic', emoji: '⚡', label: 'Energetic' },
+  { key: 'cravings', emoji: '🍫', label: 'Cravings' },
+  { key: 'acne', emoji: '🔴', label: 'Skin' },
+  { key: 'tender', emoji: '💗', label: 'Tender breasts' },
+  { key: 'backache', emoji: '🔙', label: 'Backache' },
+  { key: 'nausea', emoji: '🤢', label: 'Nausea' },
+  { key: 'sleep', emoji: '🌙', label: 'Poor sleep' },
+  { key: 'discharge', emoji: '💧', label: 'Discharge' },
+];
+
+export const FLOWS: { key: 'spotting' | 'light' | 'medium' | 'heavy'; label: string; drops: string }[] = [
+  { key: 'spotting', label: 'Spotting', drops: '·' },
+  { key: 'light', label: 'Light', drops: '💧' },
+  { key: 'medium', label: 'Medium', drops: '💧💧' },
+  { key: 'heavy', label: 'Heavy', drops: '💧💧💧' },
+];

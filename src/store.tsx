@@ -3,7 +3,7 @@
 // and the app reloads what's really in the database.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Backend, Snapshot } from './backend';
-import type { Account, Affirmation, Lead, WeightReward, Budget, Spend, Balance, Bill, Domain, IncomeSettings, Payslip, Routine, SavingsGoal, StepDay, WaterDay, PeriodDay, StepCheckin, ProgressPhoto, DayPart, SmmTask, EmailItem, Client, ContentPost, Subcategory, Task, Weight } from './types';
+import type { Account, Affirmation, Lead, WeightReward, Budget, Spend, Balance, Bill, Domain, IncomeSettings, Payslip, Routine, SavingsGoal, StepDay, WaterDay, PeriodDay, CycleLog, Flow, StepCheckin, ProgressPhoto, DayPart, SmmTask, EmailItem, Client, ContentPost, Subcategory, Task, Weight } from './types';
 import { stepSize } from './steps';
 import { nextDue, REPEAT_LABEL } from './repeat';
 import { milestones } from './weightRewards';
@@ -93,6 +93,11 @@ interface Store extends Snapshot {
   periodsReady: boolean;
   /** Marks or clears a period day by hand. */
   setPeriodDay(day: Day, on: boolean): void;
+  cycleLogs: CycleLog[];
+  cycleLogReady: boolean;
+  /** Flow, symptoms or note for a day. A day left empty is removed. */
+  setCycleLog(day: Day, changes: Partial<Omit<CycleLog, 'day'>>): void;
+  importCycle(rows: { day: Day; flow: Flow | null }[]): Promise<void>;
   water: WaterDay[];
   /** Sets the day's water total (ml). */
   setWater(day: Day, ml: number): void;
@@ -233,6 +238,8 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
       photos: data.photos ?? [],
       periods: data.periods ?? [],
       periodsReady: data.periodsReady ?? false,
+      cycleLogs: data.cycleLogs ?? [],
+      cycleLogReady: data.cycleLogReady ?? false,
       water: data.water ?? [],
       goals: data.goals ?? [],
       noSpend: data.noSpend ?? [],
@@ -499,6 +506,24 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
       setPeriodDay(day, on) {
         setData((d) => d && { ...d, periods: on ? [...(d.periods ?? []).filter((x) => x.day !== day), { day, source: 'manual' as const }].sort((a, b) => a.day.localeCompare(b.day)) : (d.periods ?? []).filter((x) => x.day !== day) });
         save(backend.setPeriodDay(day, on));
+      },
+      setCycleLog(day, changes) {
+        const old = (data.cycleLogs ?? []).find((l) => l.day === day) ?? { day, flow: null, symptoms: [], note: '' };
+        const l: CycleLog = { ...old, ...changes, day };
+        const empty = !l.flow && !l.symptoms.length && !l.note.trim();
+        setData((d) => d && { ...d, cycleLogs: [...(d.cycleLogs ?? []).filter((x) => x.day !== day), ...(empty ? [] : [l])].sort((a, b) => a.day.localeCompare(b.day)) });
+        save(empty ? backend.deleteCycleLog(day) : backend.setCycleLog(l));
+      },
+      async importCycle(rows) {
+        await backend.importCycle(rows);
+        setData((d) => {
+          if (!d) return d;
+          const pd = new Map((d.periods ?? []).map((p) => [p.day, p]));
+          for (const r of rows) if (r.flow !== 'spotting' && !pd.has(r.day)) pd.set(r.day, { day: r.day, source: 'clue' });
+          const lg = new Map((d.cycleLogs ?? []).map((l) => [l.day, l]));
+          for (const r of rows) if (r.flow && !lg.has(r.day)) lg.set(r.day, { day: r.day, flow: r.flow, symptoms: [], note: '' });
+          return { ...d, periods: [...pd.values()].sort((a, b) => a.day.localeCompare(b.day)), cycleLogs: [...lg.values()].sort((a, b) => a.day.localeCompare(b.day)) };
+        });
       },
       setWater(day, ml) {
         const w: WaterDay = { day, ml: Math.max(0, Math.min(10000, Math.round(ml))) };

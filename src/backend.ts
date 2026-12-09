@@ -2,7 +2,7 @@
 // "Demo mode" (add ?demo to the address) keeps everything in memory so the
 // screens can be tried before Supabase is connected. Nothing is saved in demo mode.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_DOMAINS, REMOVED_DOMAINS, type Account, type Affirmation, type Lead, type WeightReward, type Budget, type Spend, type Balance, type Bill, type Domain, type Routine, type IncomeSettings, type Payslip, type SavingsGoal, type StepDay, type WaterDay, type PeriodDay, type StepCheckin, type ProgressPhoto, type SmmTask, type EmailItem, type Client, type ContentPost, type Subcategory, type Task, type Tick, type Weight } from './types';
+import { DEFAULT_DOMAINS, REMOVED_DOMAINS, type Account, type Affirmation, type Lead, type WeightReward, type Budget, type Spend, type Balance, type Bill, type Domain, type Routine, type IncomeSettings, type Payslip, type SavingsGoal, type StepDay, type WaterDay, type PeriodDay, type CycleLog, type Flow, type StepCheckin, type ProgressPhoto, type SmmTask, type EmailItem, type Client, type ContentPost, type Subcategory, type Task, type Tick, type Weight } from './types';
 import { addDays, today, type Day } from './dates';
 import { TICK_HISTORY_DAYS } from './routines';
 
@@ -36,6 +36,9 @@ export interface Snapshot {
   periods?: PeriodDay[];
   /** False until database update 20 (cycle) has been run. */
   periodsReady?: boolean;
+  cycleLogs?: CycleLog[];
+  /** False until database update 21 (cycle log) has been run. */
+  cycleLogReady?: boolean;
   water?: WaterDay[];
   /** False until database update 16 (water) has been run. */
   waterReady?: boolean;
@@ -80,6 +83,10 @@ export interface Backend {
   setSteps(s: StepDay): Promise<void>;
   setWater(w: WaterDay): Promise<void>;
   setPeriodDay(day: Day, on: boolean): Promise<void>;
+  setCycleLog(log: CycleLog): Promise<void>;
+  deleteCycleLog(day: Day): Promise<void>;
+  /** Bulk import (e.g. from a Clue export). Never overwrites days already logged. */
+  importCycle(rows: { day: Day; flow: Flow | null }[]): Promise<void>;
   insertGoal(g: SavingsGoal): Promise<void>;
   updateGoal(id: string, changes: Partial<SavingsGoal>): Promise<void>;
   deleteGoal(id: string): Promise<void>;
@@ -223,13 +230,18 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     }
     return { water: (res.data as WaterDay[]).map((w) => ({ ...w, ml: Number(w.ml) })), waterReady: true };
   };
-  const loadPeriods = async (now: Day): Promise<{ periods: PeriodDay[]; periodsReady: boolean }> => {
-    const res = await sb.from('period_days').select('day, source').gte('day', addDays(now, -400)).order('day');
+  const loadPeriods = async (now: Day): Promise<{ periods: PeriodDay[]; periodsReady: boolean; cycleLogs?: CycleLog[]; cycleLogReady?: boolean }> => {
+    const res = await sb.from('period_days').select('day, source').gte('day', addDays(now, -800)).order('day');
     if (res.error) {
       if (/fetch|network|load failed/i.test(res.error.message)) throw new Error(res.error.message);
       return { periods: [], periodsReady: false };
     }
-    return { periods: res.data as PeriodDay[], periodsReady: true };
+    const logs = await sb.from('cycle_logs').select('day, flow, symptoms, note').gte('day', addDays(now, -800)).order('day');
+    return {
+      periods: res.data as PeriodDay[], periodsReady: true,
+      cycleLogs: logs.error ? [] : (logs.data as CycleLog[]).map((l) => ({ ...l, symptoms: l.symptoms ?? [], note: l.note ?? '' })),
+      cycleLogReady: !logs.error,
+    };
   };
   // Update 17: extra columns and tables. Missing ones just mean "not set up yet".
   const loadDb17 = async (now: Day) => {
@@ -424,6 +436,20 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     async setPeriodDay(day, on) {
       if (on) check(await sb.from('period_days').upsert({ day, source: 'manual' }, { onConflict: 'user_id,day', ignoreDuplicates: true }));
       else check(await sb.from('period_days').delete().eq('day', day));
+    },
+    async setCycleLog(l) {
+      check(await sb.from('cycle_logs').upsert({ day: l.day, flow: l.flow, symptoms: l.symptoms, note: l.note, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day' }));
+    },
+    async deleteCycleLog(day) {
+      check(await sb.from('cycle_logs').delete().eq('day', day));
+    },
+    async importCycle(rows) {
+      for (let i = 0; i < rows.length; i += 500) {
+        const part = rows.slice(i, i + 500);
+        check(await sb.from('period_days').upsert(part.filter((r) => r.flow !== 'spotting').map((r) => ({ day: r.day, source: 'clue' })), { onConflict: 'user_id,day', ignoreDuplicates: true }));
+        const flows = part.filter((r) => r.flow);
+        if (flows.length) check(await sb.from('cycle_logs').upsert(flows.map((r) => ({ day: r.day, flow: r.flow })), { onConflict: 'user_id,day', ignoreDuplicates: true }));
+      }
     },
     async setWater(w) {
       check(await sb.from('water').upsert({ day: w.day, ml: w.ml, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day' }));
@@ -680,6 +706,8 @@ export function demoBackend(): Backend {
       waterReady: true,
       periods: [-61, -60, -59, -58, -57, -33, -32, -31, -30, -29, -5, -4, -3, -2, -1].map((d) => ({ day: addDays(now, d), source: 'apple health' as const })),
       periodsReady: true,
+      cycleLogs: [{ day: addDays(now, -5), flow: 'heavy', symptoms: ['cramps', 'tired'], note: '' }, { day: addDays(now, -4), flow: 'medium', symptoms: ['cramps'], note: '' }, { day: addDays(now, -3), flow: 'light', symptoms: [], note: '' }],
+      cycleLogReady: true,
       db17: true,
       smmReady: true,
       smm: [
@@ -730,7 +758,7 @@ export function demoBackend(): Backend {
     insertAccount: noop, updateAccount: noop, setBalance: noop, setWeight: noop,
     setIncome: noop, addPayslip: noop, deletePayslip: noop, insertBill: noop, updateBill: noop, deleteBill: noop,
     insertAffirmation: noop, deleteAffirmation: noop, insertLead: noop, updateLead: noop, deleteLead: noop, insertReward: noop, updateReward: noop, deleteReward: noop, insertSpends: noop, updateSpend: noop, deleteSpend: noop, upsertBudget: noop, deleteBudget: noop,
-    setSteps: noop, setWater: noop, setPeriodDay: noop, insertGoal: noop, updateGoal: noop, deleteGoal: noop, setNoSpend: noop,
+    setSteps: noop, setWater: noop, setPeriodDay: noop, setCycleLog: noop, deleteCycleLog: noop, importCycle: noop, insertGoal: noop, updateGoal: noop, deleteGoal: noop, setNoSpend: noop,
     stepLink: async () => 'demo0000000000000000000000000000demo',
     uploadQr: async (taskId, file) => {
       const path = `demo/${taskId}-${Date.now()}`;

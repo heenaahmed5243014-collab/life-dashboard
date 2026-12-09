@@ -2458,3 +2458,30 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .cycle-btn { align-self: flex-start; }
 .cycle-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cycle-list li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #252527; font-variant-numeric: tabular-nums; }
+.cy-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cy-wd { text-align: center; font-size: 0.72rem; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.cy-day { position: relative; aspect-ratio: 1; min-height: 40px; border-radius: 50%; border: 1.5px solid transparent; background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; padding: 0; }
+.cy-day.future { color: var(--muted); }
+.cy-day.period { background: #FF6F9F; color: #111112; font-weight: 600; }
+.cy-day.predicted { border: 1.5px dashed #FF6F9F; color: #FF8FB1; }
+.cy-day.fertile { background: rgba(228, 243, 90, 0.16); color: var(--lime); }
+.cy-day.now { box-shadow: 0 0 0 2px var(--ink); }
+.cy-dot { position: absolute; bottom: 4px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--ink); }
+.cy-day.period .cy-dot { background: #111112; }
+.cy-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.75rem; color: var(--muted); }
+.cy-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cy-legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.lg-period { background: #FF6F9F; } .lg-predicted { border: 1.5px dashed #FF6F9F; } .lg-fertile { background: rgba(228, 243, 90, 0.4); } .lg-log { background: var(--ink); width: 6px !important; height: 6px !important; }
+.cy-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 88dvh; overflow-y: auto; }
+.cy-period-btn { border: 1.5px solid #FF6F9F; background: transparent; color: #FF8FB1; border-radius: 14px; padding: 12px; font: inherit; font-weight: 600; }
+.cy-period-btn.on { background: #FF6F9F; color: #111112; }
+.cy-flows, .cy-syms { display: flex; flex-wrap: wrap; gap: 6px; }
+.cy-flows .chip, .cy-syms .chip { min-height: 38px; }
+.cy-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cy-stats div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; background: #252527; }
+.cy-stats b { font-family: var(--display); font-size: 1.6rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.cy-stats span { font-size: 0.75rem; color: var(--muted); }
+.cy-paste summary, .cy-health summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.cy-health { gap: 10px; }
+.cy-preview { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: #252527; }
+.cycle-btns { gap: 8px; flex-wrap: wrap; }
