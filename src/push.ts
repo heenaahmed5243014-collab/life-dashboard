@@ -89,3 +89,24 @@ export async function sendTestPush(): Promise<string> {
   if (res.status === 503) return 'Needs database update 14 first.';
   return `Couldn’t send the test${body.detail || body.failed?.[0] ? ` (${(body.detail || body.failed![0]).slice(0, 90)})` : ''}.`;
 }
+
+export interface CycleReminder { on: boolean; days: number; time: string }
+
+/** Period reminders on this device (database update 22). Null if notifications aren't on here. */
+export async function readCycleReminder(): Promise<CycleReminder | null> {
+  const sub = await currentSubscription();
+  if (!sub || !supabase) return null;
+  const { data, error } = await supabase.from('push_subscriptions').select('cycle_on, cycle_days_before, debrief_time').eq('endpoint', sub.endpoint).maybeSingle();
+  if (error || !data) return null;
+  return { on: data.cycle_on as boolean, days: Number(data.cycle_days_before), time: String(data.debrief_time).slice(0, 5) };
+}
+
+export async function setCycleReminder(changes: { on?: boolean; days?: number }): Promise<void> {
+  const sub = await currentSubscription();
+  if (!sub || !supabase) return;
+  const row: Record<string, unknown> = { cycle_last_sent: null };
+  if (changes.on !== undefined) row.cycle_on = changes.on;
+  if (changes.days !== undefined) row.cycle_days_before = changes.days;
+  const { error } = await supabase.from('push_subscriptions').update(row).eq('endpoint', sub.endpoint);
+  if (error) throw new Error(error.message);
+}

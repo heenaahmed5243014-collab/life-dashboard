@@ -21,10 +21,21 @@ function flowOf(text: string): Flow | null | undefined {
   return undefined; // not a period record
 }
 
+/** The calendar day in the UK. A timestamp like 2026-06-21T23:00:00Z is 22 June here. */
+function localDay(v: string): Day | null {
+  const m = v.match(DATE);
+  if (!m) return null;
+  if (/T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/.test(v.trim())) {
+    const t = Date.parse(v.trim());
+    if (!Number.isNaN(t)) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  }
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
 function dateOf(o: Record<string, unknown>): Day | null {
   for (const k of ['day', 'date', 'Day', 'Date', 'start', 'startDate', 'start_date', 'timestamp', 'time', 'created_at']) {
     const v = o[k];
-    if (typeof v === 'string') { const m = v.match(DATE); if (m) return `${m[1]}-${m[2]}-${m[3]}`; }
+    if (typeof v === 'string') { const d = localDay(v); if (d) return d; }
   }
   return null;
 }
@@ -38,12 +49,15 @@ function fromJson(root: unknown): ImportRow[] {
     const o = node as Record<string, unknown>;
     const day = dateOf(o) ?? inheritedDay;
     if (day) {
-      // All of this record's non-date fields together, e.g. {type: 'period', value: {option: 'heavy'}}.
-      const text = Object.entries(o)
+      // Check each field on its own, so a PMS, pill or ovulation entry on the same day doesn't hide the period.
+      const fields = Object.entries(o)
         .filter(([k, v]) => !/^(day|date|start|startdate|start_date|timestamp|time|created_at|id)$/i.test(k) && v !== null && v !== false && v !== '' && !(Array.isArray(v) && v.length === 0))
-        .map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' ');
-      if (PERIOD.test(text) && !NOT_PERIOD.test(text)) {
-        const f = flowOf(text);
+        .map(([k, v]) => ({ k, text: `${k} ${typeof v === 'object' ? JSON.stringify(v) : String(v)}` }));
+      const period = fields.filter((f) => PERIOD.test(f.text) && !NOT_PERIOD.test(f.text));
+      if (period.length) {
+        // Flow can sit in the period field itself or in a separate value / option field.
+        const extra = fields.filter((f) => /^(value|values|option|options|intensity|amount|level|selected)$/i.test(f.k));
+        const f = flowOf([...period, ...extra].map((x) => x.text).join(' '));
         if (f !== undefined) out.push({ day, flow: f });
       }
     }

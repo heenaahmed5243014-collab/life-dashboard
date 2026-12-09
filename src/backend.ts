@@ -86,7 +86,7 @@ export interface Backend {
   setCycleLog(log: CycleLog): Promise<void>;
   deleteCycleLog(day: Day): Promise<void>;
   /** Bulk import (e.g. from a Clue export). Never overwrites days already logged. */
-  importCycle(rows: { day: Day; flow: Flow | null }[]): Promise<void>;
+  importCycle(rows: { day: Day; flow: Flow | null }[], replace?: boolean): Promise<void>;
   insertGoal(g: SavingsGoal): Promise<void>;
   updateGoal(id: string, changes: Partial<SavingsGoal>): Promise<void>;
   deleteGoal(id: string): Promise<void>;
@@ -443,7 +443,12 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     async deleteCycleLog(day) {
       check(await sb.from('cycle_logs').delete().eq('day', day));
     },
-    async importCycle(rows) {
+    async importCycle(rows, replace) {
+      if (replace) {
+        // Undo the earlier Clue import: its period days, and flow-only logs (no symptoms or note).
+        check(await sb.from('period_days').delete().eq('source', 'clue'));
+        check(await sb.from('cycle_logs').delete().eq('note', '').eq('symptoms', '{}'));
+      }
       for (let i = 0; i < rows.length; i += 500) {
         const part = rows.slice(i, i + 500);
         check(await sb.from('period_days').upsert(part.filter((r) => r.flow !== 'spotting').map((r) => ({ day: r.day, source: 'clue' })), { onConflict: 'user_id,day', ignoreDuplicates: true }));

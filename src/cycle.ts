@@ -30,11 +30,13 @@ export function groupPeriods(days: Day[]): Period[] {
 }
 
 const avg = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2); };
 
 export function cycleInfo(days: Day[], now: Day): CycleInfo {
   const periods = groupPeriods(days.filter((d) => d <= now));
   const gaps = periods.slice(1).map((p, i) => daysBetween(periods[i].start, p.start)).filter((g) => g >= 18 && g <= 50).slice(-6);
-  const cycleLen = gaps.length ? avg(gaps) : 28;
+  // The middle value, so one odd cycle doesn't drag the estimate (same as the reminders use).
+  const cycleLen = gaps.length ? median(gaps) : 28;
   const periodLen = periods.length ? Math.min(10, avg(periods.slice(-6).map((p) => p.days))) : 5;
   const last = periods[periods.length - 1];
   if (!last) return { periods, cycleLen, periodLen, measured: gaps.length, day: null, phase: null, next: null, inDays: null, onPeriod: false };

@@ -10,6 +10,8 @@ import { addDays, daysBetween, longDate, shortDate, today, type Day } from '../d
 import { cycleInfo, forecast, FLOWS, PHASES, SYMPTOMS } from '../cycle';
 import { readClueExport, readDateList, type ImportRow } from '../clueImport';
 import type { Flow } from '../types';
+import { go } from '../router';
+import { readCycleReminder, setCycleReminder, type CycleReminder } from '../push';
 
 const SB_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://your-project.supabase.co';
 const SB_KEY = (import.meta.env.VITE_SUPABASE_KEY as string | undefined) ?? 'your-publishable-key';
@@ -128,6 +130,43 @@ function Calendar({ onPick }: { onPick: (d: Day) => void }) {
   );
 }
 
+function Reminders() {
+  const toast = useToast();
+  const [r, setR] = useState<CycleReminder | null | undefined>(undefined);
+  useEffect(() => { readCycleReminder().then(setR, () => setR(null)); }, []);
+  const change = (c: { on?: boolean; days?: number }) => {
+    if (!r) return;
+    const next = { ...r, ...(c.on !== undefined ? { on: c.on } : {}), ...(c.days !== undefined ? { days: c.days } : {}) };
+    setR(next);
+    setCycleReminder(c).catch(() => { setR(r); toast({ message: 'Couldn’t save. Try again online.' }); });
+  };
+  return (
+    <section className="card stack">
+      <span className="eyebrow">🔔 Reminders</span>
+      {r === undefined ? <p className="note">Checking…</p> : r === null ? (
+        <>
+          <p className="note">Reminders come as a notification at your morning debrief time. Switch notifications on for this phone first.</p>
+          <button type="button" className="btn small" onClick={() => go('/account')}>Turn on notifications</button>
+        </>
+      ) : (
+        <>
+          <label className="cy-replace"><input type="checkbox" checked={r.on} onChange={(e) => change({ on: e.target.checked })} /> Remind me when my period is coming</label>
+          {r.on && (
+            <>
+              <div className="cy-flows" role="group" aria-label="Days before">
+                {[1, 2, 3, 5].map((d) => (
+                  <button key={d} type="button" className={`chip${r.days === d ? ' on' : ''}`} aria-pressed={r.days === d} onClick={() => change({ days: d })}>{d} day{d === 1 ? '' : 's'} before</button>
+                ))}
+              </div>
+              <p className="note">At {r.time}: {r.days} day{r.days === 1 ? '' : 's'} before, on the day, and if it’s 3 days late. Change the time under Account → Morning debrief.</p>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Import() {
   const store = useStore();
   const toast = useToast();
@@ -135,6 +174,8 @@ function Import() {
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [paste, setPaste] = useState('');
   const [busy, setBusy] = useState(false);
+  const hadClue = store.periods.some((p) => p.source === 'clue');
+  const [replace, setReplace] = useState(true);
 
   const readFile = async (f?: File) => {
     if (!f) return;
@@ -145,7 +186,7 @@ function Import() {
   const confirm = async () => {
     if (!rows?.length) return;
     setBusy(true);
-    try { await store.importCycle(rows); toast({ message: `🩸 ${rows.length} days imported` }); setRows(null); setPaste(''); }
+    try { await store.importCycle(rows, hadClue && replace); toast({ message: `🩸 ${rows.length} days imported` }); setRows(null); setPaste(''); }
     catch { toast({ message: 'Couldn’t import. Check your connection and try again.' }); }
     setBusy(false);
   };
@@ -168,7 +209,10 @@ function Import() {
       {rows && rows.length > 0 && (
         <div className="cy-preview">
           <p className="cycle-next">Found {periodDays} period day{periodDays === 1 ? '' : 's'}{rows.length > periodDays ? ` and ${rows.length - periodDays} spotting` : ''}, {shortDate(rows[0].day)} {rows[0].day.slice(0, 4)} to {shortDate(rows[rows.length - 1].day)} {rows[rows.length - 1].day.slice(0, 4)}</p>
-          <p className="note">Days you’ve already logged here stay as they are.</p>
+          {hadClue ? (
+            <label className="cy-replace"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace the days from my earlier Clue import</label>
+          ) : null}
+          <p className="note">Days you tapped in yourself, and any symptoms or notes, stay as they are.</p>
           <div className="row"><button type="button" className="btn primary" disabled={busy || !store.cycleLogReady} onClick={() => void confirm()}>{busy ? 'Importing…' : 'Import'}</button><button type="button" className="link-btn" onClick={() => setRows(null)}>Cancel</button></div>
         </div>
       )}
@@ -244,6 +288,8 @@ export default function CycleScreen() {
             <p className="note">Estimates from your own dates, not medical advice. Irregular cycles make predictions less sure.</p>
           </section>
         )}
+
+        <Reminders />
 
         <Import />
 

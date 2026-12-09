@@ -97,7 +97,7 @@ interface Store extends Snapshot {
   cycleLogReady: boolean;
   /** Flow, symptoms or note for a day. A day left empty is removed. */
   setCycleLog(day: Day, changes: Partial<Omit<CycleLog, 'day'>>): void;
-  importCycle(rows: { day: Day; flow: Flow | null }[]): Promise<void>;
+  importCycle(rows: { day: Day; flow: Flow | null }[], replace?: boolean): Promise<void>;
   water: WaterDay[];
   /** Sets the day's water total (ml). */
   setWater(day: Day, ml: number): void;
@@ -514,13 +514,15 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
         setData((d) => d && { ...d, cycleLogs: [...(d.cycleLogs ?? []).filter((x) => x.day !== day), ...(empty ? [] : [l])].sort((a, b) => a.day.localeCompare(b.day)) });
         save(empty ? backend.deleteCycleLog(day) : backend.setCycleLog(l));
       },
-      async importCycle(rows) {
-        await backend.importCycle(rows);
+      async importCycle(rows, replace) {
+        await backend.importCycle(rows, replace);
         setData((d) => {
           if (!d) return d;
-          const pd = new Map((d.periods ?? []).map((p) => [p.day, p]));
+          const keepP = (d.periods ?? []).filter((p) => !replace || p.source !== 'clue');
+          const keepL = (d.cycleLogs ?? []).filter((l) => !replace || l.symptoms.length > 0 || l.note !== '');
+          const pd = new Map(keepP.map((p) => [p.day, p]));
           for (const r of rows) if (r.flow !== 'spotting' && !pd.has(r.day)) pd.set(r.day, { day: r.day, source: 'clue' });
-          const lg = new Map((d.cycleLogs ?? []).map((l) => [l.day, l]));
+          const lg = new Map(keepL.map((l) => [l.day, l]));
           for (const r of rows) if (r.flow && !lg.has(r.day)) lg.set(r.day, { day: r.day, flow: r.flow, symptoms: [], note: '' });
           return { ...d, periods: [...pd.values()].sort((a, b) => a.day.localeCompare(b.day)), cycleLogs: [...lg.values()].sort((a, b) => a.day.localeCompare(b.day)) };
         });

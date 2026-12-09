@@ -2485,3 +2485,4 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .cy-health { gap: 10px; }
 .cy-preview { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: #252527; }
 .cycle-btns { gap: 8px; flex-wrap: wrap; }
+.cy-replace { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; } .cy-replace input { width: 20px; height: 20px; accent-color: var(--lime); }
