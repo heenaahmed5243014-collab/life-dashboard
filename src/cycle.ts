@@ -17,13 +17,14 @@ export interface CycleInfo {
   onPeriod: boolean;
 }
 
-/** Days next to each other (a one-day gap allowed) count as one period. */
+/** A day starts a new period only 14+ days after the last one started; bleeding in between
+ *  (a light day a few days later, say) belongs to the same period. Same rule as the reminders. */
 export function groupPeriods(days: Day[]): Period[] {
   const sorted = [...new Set(days)].sort();
   const out: Period[] = [];
   for (const d of sorted) {
     const last = out[out.length - 1];
-    if (last && daysBetween(last.end, d) <= 2) { last.end = d; last.days++; }
+    if (last && daysBetween(last.start, d) < 14) { last.end = d; last.days++; }
     else out.push({ start: d, end: d, days: 1 });
   }
   return out;

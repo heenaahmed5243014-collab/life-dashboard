@@ -8,24 +8,23 @@ alter table public.push_subscriptions add column if not exists cycle_on boolean 
 alter table public.push_subscriptions add column if not exists cycle_days_before smallint not null default 2 check (cycle_days_before between 1 and 7);
 alter table public.push_subscriptions add column if not exists cycle_last_sent date;
 
--- The same estimate the app shows: periods are runs of period days (a one-day gap allowed),
--- the cycle length is the middle value of the last 6 cycles between 18 and 50 days (else 28).
+-- The same estimate the app shows: a day starts a new period only 14+ days after the last one
+-- started, and the cycle length is the middle value of the last 6 cycles of 18-50 days (else 28).
 create or replace function public.cycle_next(p_user uuid)
 returns table (last_start date, cycle_len int, next_start date)
 language plpgsql security definer set search_path = public stable as $$
 declare
-  r record; prev_end date; starts date[] := '{}'; gaps int[] := '{}'; i int;
+  r record; cur_start date; starts date[] := '{}'; gaps int[] := '{}'; i int;
 begin
   for r in select day from period_days where user_id = p_user order by day loop
-    if prev_end is null or r.day - prev_end > 2 then starts := starts || r.day; end if;
-    prev_end := r.day;
+    if cur_start is null or r.day - cur_start >= 14 then starts := starts || r.day; cur_start := r.day; end if;
   end loop;
   if coalesce(array_length(starts, 1), 0) = 0 then return; end if;
   for i in 2 .. array_length(starts, 1) loop
     if starts[i] - starts[i - 1] between 18 and 50 then gaps := gaps || (starts[i] - starts[i - 1]); end if;
   end loop;
   last_start := starts[array_length(starts, 1)];
-  select coalesce(round(percentile_cont(0.5) within group (order by g))::int, 28) into cycle_len
+  select coalesce(round((percentile_cont(0.5) within group (order by g))::numeric)::int, 28) into cycle_len
   from (select g from unnest(gaps) with ordinality as t(g, n) order by n desc limit 6) x;
   next_start := last_start + cycle_len;
   return next;
