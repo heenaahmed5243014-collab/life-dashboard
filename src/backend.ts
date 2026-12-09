@@ -2,7 +2,7 @@
 // "Demo mode" (add ?demo to the address) keeps everything in memory so the
 // screens can be tried before Supabase is connected. Nothing is saved in demo mode.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_DOMAINS, REMOVED_DOMAINS, type Account, type Affirmation, type Lead, type WeightReward, type Budget, type Spend, type Balance, type Bill, type Domain, type Routine, type IncomeSettings, type Payslip, type SavingsGoal, type StepDay, type WaterDay, type StepCheckin, type ProgressPhoto, type SmmTask, type EmailItem, type Client, type ContentPost, type Subcategory, type Task, type Tick, type Weight } from './types';
+import { DEFAULT_DOMAINS, REMOVED_DOMAINS, type Account, type Affirmation, type Lead, type WeightReward, type Budget, type Spend, type Balance, type Bill, type Domain, type Routine, type IncomeSettings, type Payslip, type SavingsGoal, type StepDay, type WaterDay, type PeriodDay, type StepCheckin, type ProgressPhoto, type SmmTask, type EmailItem, type Client, type ContentPost, type Subcategory, type Task, type Tick, type Weight } from './types';
 import { addDays, today, type Day } from './dates';
 import { TICK_HISTORY_DAYS } from './routines';
 
@@ -33,6 +33,9 @@ export interface Snapshot {
   spends?: Spend[];
   /** False until database update 15 (budgets) has been run. */
   budgetReady?: boolean;
+  periods?: PeriodDay[];
+  /** False until database update 20 (cycle) has been run. */
+  periodsReady?: boolean;
   water?: WaterDay[];
   /** False until database update 16 (water) has been run. */
   waterReady?: boolean;
@@ -76,6 +79,7 @@ export interface Backend {
   deleteBill(id: string): Promise<void>;
   setSteps(s: StepDay): Promise<void>;
   setWater(w: WaterDay): Promise<void>;
+  setPeriodDay(day: Day, on: boolean): Promise<void>;
   insertGoal(g: SavingsGoal): Promise<void>;
   updateGoal(id: string, changes: Partial<SavingsGoal>): Promise<void>;
   deleteGoal(id: string): Promise<void>;
@@ -219,6 +223,14 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     }
     return { water: (res.data as WaterDay[]).map((w) => ({ ...w, ml: Number(w.ml) })), waterReady: true };
   };
+  const loadPeriods = async (now: Day): Promise<{ periods: PeriodDay[]; periodsReady: boolean }> => {
+    const res = await sb.from('period_days').select('day, source').gte('day', addDays(now, -400)).order('day');
+    if (res.error) {
+      if (/fetch|network|load failed/i.test(res.error.message)) throw new Error(res.error.message);
+      return { periods: [], periodsReady: false };
+    }
+    return { periods: res.data as PeriodDay[], periodsReady: true };
+  };
   // Update 17: extra columns and tables. Missing ones just mean "not set up yet".
   const loadDb17 = async (now: Day) => {
     const [ck, ph, wx, tx, bx] = await Promise.all([
@@ -335,6 +347,7 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
         ...(await loadRewards()),
         ...(await loadBudget(now)),
         ...(await loadWater(now)),
+        ...(await loadPeriods(now)),
         ...(await loadSmm()),
       };
       const x = await loadDb17(now);
@@ -407,6 +420,10 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     },
     async deleteBill(id) {
       check(await sb.from('bills').delete().eq('id', id));
+    },
+    async setPeriodDay(day, on) {
+      if (on) check(await sb.from('period_days').upsert({ day, source: 'manual' }, { onConflict: 'user_id,day', ignoreDuplicates: true }));
+      else check(await sb.from('period_days').delete().eq('day', day));
     },
     async setWater(w) {
       check(await sb.from('water').upsert({ day: w.day, ml: w.ml, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day' }));
@@ -661,6 +678,8 @@ export function demoBackend(): Backend {
       steps: [9200, 21400, 17800, 22100, 12600, 20300].map((count, i) => ({ day: addDays(now, i - 6), count })),
       water: [1750, 2250, 1500, 2000, 2500, 1250].map((ml, i) => ({ day: addDays(now, i - 6), ml })).concat([{ day: now, ml: 750 }]),
       waterReady: true,
+      periods: [-61, -60, -59, -58, -57, -33, -32, -31, -30, -29, -5, -4, -3, -2, -1].map((d) => ({ day: addDays(now, d), source: 'apple health' as const })),
+      periodsReady: true,
       db17: true,
       smmReady: true,
       smm: [
@@ -711,7 +730,7 @@ export function demoBackend(): Backend {
     insertAccount: noop, updateAccount: noop, setBalance: noop, setWeight: noop,
     setIncome: noop, addPayslip: noop, deletePayslip: noop, insertBill: noop, updateBill: noop, deleteBill: noop,
     insertAffirmation: noop, deleteAffirmation: noop, insertLead: noop, updateLead: noop, deleteLead: noop, insertReward: noop, updateReward: noop, deleteReward: noop, insertSpends: noop, updateSpend: noop, deleteSpend: noop, upsertBudget: noop, deleteBudget: noop,
-    setSteps: noop, setWater: noop, insertGoal: noop, updateGoal: noop, deleteGoal: noop, setNoSpend: noop,
+    setSteps: noop, setWater: noop, setPeriodDay: noop, insertGoal: noop, updateGoal: noop, deleteGoal: noop, setNoSpend: noop,
     stepLink: async () => 'demo0000000000000000000000000000demo',
     uploadQr: async (taskId, file) => {
       const path = `demo/${taskId}-${Date.now()}`;

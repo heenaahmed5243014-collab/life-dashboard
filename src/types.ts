@@ -155,6 +155,11 @@ export const DEFAULT_DOMAINS: Omit<Domain, 'id'>[] = [
   { name: 'Inbox', short_name: 'Inbox', color: '#76637A', is_inbox: true, sort: 99 },
 ];
 
+export interface PeriodDay {
+  day: Day;
+  source: 'manual' | 'apple health';
+}
+
 export interface WaterDay {
   day: Day;
   ml: number;

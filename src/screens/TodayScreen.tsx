@@ -25,6 +25,7 @@ import SmmCard from '../components/SmmCard';
 import EmailCard from '../components/EmailCard';
 import OnboardCard from '../components/OnboardCard';
 import QuestCard from '../components/QuestCard';
+import CycleCard from '../components/CycleCard';
 import { onboardingProgress } from '../onboarding';
 import { PinGate, useMoneyMask } from '../pin';
 import WeightCard, { WeightHidden } from '../components/WeightCard';
@@ -621,6 +622,7 @@ function TodayBody() {
       </>
     ) : null,
     week: <WeekProgress />,
+    cycle: !work.active ? <CycleCard /> : null,
     money: !work.active ? <PinGate compact label="Net worth"><MoneyCard /></PinGate> : null,
     weight: !work.active ? (showWeight ? <WeightCard /> : <WeightHidden />) : null,
   };

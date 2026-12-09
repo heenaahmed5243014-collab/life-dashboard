@@ -13,6 +13,7 @@ import AreasScreen from './screens/AreasScreen';
 const AreaScreen = lazy(() => import('./screens/AreaScreen'));
 const ContentScreen = lazy(() => import('./screens/ContentScreen'));
 const StepsScreen = lazy(() => import('./screens/StepsScreen'));
+const CycleScreen = lazy(() => import('./screens/CycleScreen'));
 const ResetScreen = lazy(() => import('./screens/ResetScreen'));
 const WeightRewardsScreen = lazy(() => import('./screens/WeightRewardsScreen'));
 const IncomeScreen = lazy(() => import('./screens/IncomeScreen'));
@@ -81,7 +82,7 @@ function Screens() {
 function Page() {
   const route = useRoute();
   const work = useWorkMode();
-  if (work.active && (route.name === 'income' || route.name === 'steps' || route.name === 'rewards')) return <HiddenScreen />;
+  if (work.active && (route.name === 'income' || route.name === 'steps' || route.name === 'cycle' || route.name === 'rewards')) return <HiddenScreen />;
   switch (route.name) {
     case 'today': return <TodayScreen />;
     case 'tasks': return <TasksScreen />;
@@ -92,6 +93,7 @@ function Page() {
     case 'area': return <AreaScreen key={route.id + (route.tab ?? '')} id={route.id} tab={route.tab} />;
     case 'income': return <PinGate after={<Nav current="income" />}><IncomeScreen /></PinGate>;
     case 'steps': return <StepsScreen />;
+    case 'cycle': return <CycleScreen />;
     case 'reset': return <ResetScreen />;
     case 'rewards': return <WeightRewardsScreen />;
     case 'item': return <ItemScreen key={route.id} id={route.id} />;

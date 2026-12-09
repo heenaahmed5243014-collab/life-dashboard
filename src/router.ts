@@ -10,6 +10,7 @@ export type Route =
   | { name: 'content'; tab?: string }
   | { name: 'income' }
   | { name: 'steps' }
+  | { name: 'cycle' }
   | { name: 'reset' }
   | { name: 'rewards' }
   | { name: 'area'; id: string; tab?: string }
@@ -26,6 +27,7 @@ function parse(hash: string): Route {
   if (page === 'returns') return { name: 'areas', tab: 'returns' };
   if (page === 'content') return { name: 'content', tab: arg };
   if (page === 'steps') return { name: 'steps' };
+  if (page === 'cycle') return { name: 'cycle' };
   if (page === 'reset') return { name: 'reset' };
   if (page === 'rewards') return { name: 'rewards' };
   if (page === 'income' || page === 'money') return { name: 'income' };

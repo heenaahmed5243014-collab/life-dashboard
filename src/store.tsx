@@ -3,7 +3,7 @@
 // and the app reloads what's really in the database.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Backend, Snapshot } from './backend';
-import type { Account, Affirmation, Lead, WeightReward, Budget, Spend, Balance, Bill, Domain, IncomeSettings, Payslip, Routine, SavingsGoal, StepDay, WaterDay, StepCheckin, ProgressPhoto, DayPart, SmmTask, EmailItem, Client, ContentPost, Subcategory, Task, Weight } from './types';
+import type { Account, Affirmation, Lead, WeightReward, Budget, Spend, Balance, Bill, Domain, IncomeSettings, Payslip, Routine, SavingsGoal, StepDay, WaterDay, PeriodDay, StepCheckin, ProgressPhoto, DayPart, SmmTask, EmailItem, Client, ContentPost, Subcategory, Task, Weight } from './types';
 import { stepSize } from './steps';
 import { nextDue, REPEAT_LABEL } from './repeat';
 import { milestones } from './weightRewards';
@@ -89,6 +89,10 @@ interface Store extends Snapshot {
   addPhoto(file: Blob, day: Day): Promise<void>;
   removePhoto(p: ProgressPhoto): void;
   photoUrl(path: string): Promise<string>;
+  periods: PeriodDay[];
+  periodsReady: boolean;
+  /** Marks or clears a period day by hand. */
+  setPeriodDay(day: Day, on: boolean): void;
   water: WaterDay[];
   /** Sets the day's water total (ml). */
   setWater(day: Day, ml: number): void;
@@ -227,6 +231,8 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
       clients: data.clients ?? [],
       posts: data.posts ?? [],
       photos: data.photos ?? [],
+      periods: data.periods ?? [],
+      periodsReady: data.periodsReady ?? false,
       water: data.water ?? [],
       goals: data.goals ?? [],
       noSpend: data.noSpend ?? [],
@@ -489,6 +495,10 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
       deleteBill(id) {
         setData((d) => d && { ...d, bills: (d.bills ?? []).filter((b) => b.id !== id) });
         save(backend.deleteBill(id));
+      },
+      setPeriodDay(day, on) {
+        setData((d) => d && { ...d, periods: on ? [...(d.periods ?? []).filter((x) => x.day !== day), { day, source: 'manual' as const }].sort((a, b) => a.day.localeCompare(b.day)) : (d.periods ?? []).filter((x) => x.day !== day) });
+        save(backend.setPeriodDay(day, on));
       },
       setWater(day, ml) {
         const w: WaterDay = { day, ml: Math.max(0, Math.min(10000, Math.round(ml))) };

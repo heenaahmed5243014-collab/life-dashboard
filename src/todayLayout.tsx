@@ -2,7 +2,7 @@
 // Remembered on this phone. The debrief and evening reset stay at the top when they're due.
 import { useEffect, useState, type ReactNode } from 'react';
 
-export type CardId = 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight';
+export type CardId = 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight' | 'cycle';
 
 export const CARDS: { id: CardId; emoji: string; label: string }[] = [
   { id: 'quick', emoji: '⚡', label: 'Quick buttons' },
@@ -22,13 +22,14 @@ export const CARDS: { id: CardId; emoji: string; label: string }[] = [
   { id: 'week', emoji: '📈', label: 'Weekly progress' },
   { id: 'money', emoji: '💷', label: 'Net worth' },
   { id: 'weight', emoji: '🌸', label: 'My journey' },
+  { id: 'cycle', emoji: '🌙', label: 'Cycle' },
 ];
 
 /** col: which column on desktop ('main' left, 'rail' right). Unset = the card's usual column. */
 export interface CardPref { id: CardId; show: boolean; fold: boolean; col?: 'main' | 'rail' }
 
 /** Cards that sit in the right-hand column on desktop unless you move them. */
-export const RAIL_DEFAULT = new Set<CardId>(['next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week']);
+export const RAIL_DEFAULT = new Set<CardId>(['next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week', 'cycle']);
 export const colOf = (p: CardPref): 'main' | 'rail' => p.col ?? (RAIL_DEFAULT.has(p.id) ? 'rail' : 'main');
 
 const KEY = 'ld:today-layout';

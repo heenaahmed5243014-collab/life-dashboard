@@ -2439,3 +2439,22 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .quest-repick { align-self: flex-start; font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) { .quest-bar i { transition: none; } }
 .fold-btn { background: #2A2A2D; color: #9A9A9E; }
+
+/* Cycle */
+.cycle-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cycle-day b { font-family: var(--display); font-size: 1.9rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.cycle-day small { color: var(--muted); font-size: 0.95rem; }
+.cycle-phase { font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: #2A2A2D; }
+.cycle-phase.ph-period { background: #3A1E28; color: #FF8FB1; }
+.cycle-phase.ph-follicular { background: #1E2E21; color: #8BD896; }
+.cycle-phase.ph-fertile { background: #2E3214; color: var(--lime); }
+.cycle-phase.ph-luteal { background: #33241A; color: #F5B17E; }
+.cycle-track { position: relative; height: 10px; border-radius: 99px; background: #2C2C2F; margin: 4px 0 2px; }
+.cycle-track i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+.cycle-p { left: 0; background: #FF6F9F; }
+.cycle-f { background: var(--lime); opacity: 0.7; }
+.cycle-now { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 99px; background: var(--ink); }
+.cycle-next { margin: 0; font-weight: 600; }
+.cycle-btn { align-self: flex-start; }
+.cycle-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cycle-list li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #252527; font-variant-numeric: tabular-nums; }
