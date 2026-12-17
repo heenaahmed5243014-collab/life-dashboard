@@ -1,6 +1,6 @@
 // "Pay" sheet for a bill on the Money screen, using the liquid-glass checkout.
-// No money moves and no card details are asked for: paying marks the bill as paid for that
-// due date by logging it in your spending (category "bills", one entry per bill and date).
+// The card form is only for the look: what is typed there is never kept or sent anywhere, and
+// no money moves. Paying marks the bill as paid for that due date by logging it in your spending.
 import { createPortal } from 'react-dom';
 import { LiquidCheckout, type LiquidWalletCard } from '@/components/ui/liquid-glass-checkout';
 import { useStore } from '../store';
@@ -22,7 +22,7 @@ export default function PayBillSheet({ bill, day, onClose }: { bill: Bill; day: 
   const toast = useToast();
 
   const pay = (details: { method: string; card?: LiquidWalletCard }) => {
-    const from = details.card?.label ?? 'card';
+    const from = details.card?.label ?? 'card'; // card details typed in the form are never kept or sent
     const added = store.addSpends([{
       day: today(),
       amount: bill.amount,
@@ -41,17 +41,17 @@ export default function PayBillSheet({ bill, day, onClose }: { bill: Bill; day: 
   return createPortal(
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet pay-sheet" role="dialog" aria-modal="true" aria-label={`Pay ${bill.name}`}>
-        <div className="sheet-head"><h2 className="sheet-title">Pay {bill.name}</h2><button type="button" className="link-btn" onClick={onClose}>Close</button></div>
+        <div className="sheet-head"><div><span className="pay-kicker">Nimbus UI</span><h2 className="sheet-title">Liquid checkout</h2></div><button type="button" className="link-btn" onClick={onClose}>Close</button></div>
         <LiquidCheckout
           amount={bill.amount}
           currency="GBP"
           locale="en-GB"
           merchant={`${bill.name} · due ${day === today() ? 'today' : shortDate(day)}`}
-          layout="wallet"
-          tone="dark"
+          layout="form"
+          tone="light"
           cards={WALLET}
           resetAfter={0}
-          note="Marks it paid here · no real payment is made"
+          note="Nothing is charged or saved · this marks the bill paid"
           onPay={pay}
         />
       </div>

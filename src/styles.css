@@ -2487,9 +2487,13 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .cycle-btns { gap: 8px; flex-wrap: wrap; }
 .cy-replace { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; } .cy-replace input { width: 20px; height: 20px; accent-color: var(--lime); }
 
-/* Pay a bill: liquid-glass checkout sheet */
+/* Pay a bill: liquid-glass checkout sheet (the component's own light look) */
 .due-list li { align-items: center; }
 .due-pay, .due-paid { flex: none; }
-.sheet.pay-sheet { background: #0A1226; }
-.pay-sheet .sheet-title { color: #F1F7FF; }
-.pay-sheet .nimbus-pay { padding: 8px 0 4px; }
+html .sheet.pay-sheet { background: #DCEBF5; color: #0B132B; max-width: 1040px; gap: 18px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+.pay-sheet .sheet-head { align-items: flex-start; }
+.pay-sheet .sheet-title { color: #0B132B; }
+.pay-sheet .pay-kicker { display: block; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(11,19,43,.5); margin-bottom: 4px; }
+.pay-sheet .link-btn { color: #0B132B; }
+.pay-sheet .nimbus-pay { flex-wrap: wrap; padding: 8px 0 4px; }
+@media (max-width: 760px) { .pay-sheet .nimbus-pay { flex-direction: column; gap: 32px; } }
