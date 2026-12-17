@@ -306,7 +306,8 @@ export const WaterCard = React.forwardRef<WaterCardHandle, WaterCardProps>(funct
   React.useEffect(() => { loop() }, [flipped, level, bubbles, success, live, theme, loop])
 
   const onMove = (e: React.PointerEvent) => {
-    if (!interactive || e.pointerType === "touch") return
+    if (!interactive) return
+    if (e.pointerType === "touch" && !st.current.aim.on) return // a finger tilts only while it is down on the card
     const r = sceneRef.current?.getBoundingClientRect()
     if (!r) return
     const s = st.current
@@ -322,13 +323,19 @@ export const WaterCard = React.forwardRef<WaterCardHandle, WaterCardProps>(funct
       className={["nc-scene", className].filter(Boolean).join(" ")}
       data-theme={theme}
       data-gl={gl ? "on" : "off"}
-      style={{ width: W, height: H, fontSize: W * 0.042, ["--nc-fg" as string]: T.fg, ["--nc-soft" as string]: T.soft, ["--nc-back" as string]: T.back, ["--nc-r" as string]: `${R}px`, ...style }}
+      style={{ width: W, height: H, fontSize: W * 0.042, ["--nc-fg" as string]: T.fg, ["--nc-soft" as string]: T.soft, ["--nc-back" as string]: T.back, ["--nc-r" as string]: `${R}px`, touchAction: interactive ? "none" : undefined, ...style }}
       onPointerMove={onMove}
-      onPointerLeave={() => { st.current.aim.on = false; loop() }}
+      onPointerLeave={(e) => { if (e.pointerType !== "touch") { st.current.aim.on = false; loop() } }}
       onPointerDown={(e) => {
         const r = sceneRef.current?.getBoundingClientRect()
-        if (r && interactive) { st.current.rips.push({ x: e.clientX - r.left, age: 0, amp: 0.8 }); loop() }
+        if (r && interactive) {
+          st.current.rips.push({ x: e.clientX - r.left, age: 0, amp: 0.8 })
+          if (e.pointerType === "touch") { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* optional */ } st.current.aim.on = true; onMove(e) } // drag a finger to tilt the card
+          loop()
+        }
       }}
+      onPointerUp={(e) => { if (e.pointerType === "touch") { st.current.aim.on = false; loop() } }}
+      onPointerCancel={() => { st.current.aim.on = false; loop() }}
     >
       <div className="nc-shadow" ref={shadowRef} aria-hidden="true" />
       <div className="nc-card" ref={cardRef}>
