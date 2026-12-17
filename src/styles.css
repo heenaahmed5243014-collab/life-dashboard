@@ -2487,9 +2487,7 @@ body.deck-dragging .deck-col-over .deck-end, body.deck-dragging .deck-end.deck-c
 .cycle-btns { gap: 8px; flex-wrap: wrap; }
 .cy-replace { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; } .cy-replace input { width: 20px; height: 20px; accent-color: var(--lime); }
 
-/* Pay a bill: liquid-glass checkout sheet (the component's own light look) */
-.due-list li { align-items: center; }
-.due-pay, .due-paid { flex: none; }
+/* Savings top-up: liquid-glass checkout sheet (the component's own light look) */
 html .sheet.pay-sheet { background: #DCEBF5; color: #0B132B; max-width: 1040px; gap: 18px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 .pay-sheet .sheet-head { align-items: flex-start; }
 .pay-sheet .sheet-title { color: #0B132B; }
@@ -2497,3 +2495,15 @@ html .sheet.pay-sheet { background: #DCEBF5; color: #0B132B; max-width: 1040px; 
 .pay-sheet .link-btn { color: #0B132B; }
 .pay-sheet .nimbus-pay { flex-wrap: wrap; padding: 8px 0 4px; }
 @media (max-width: 760px) { .pay-sheet .nimbus-pay { flex-direction: column; gap: 32px; } }
+.pay-amounts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pay-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  font-weight: 600; font-size: 15px; color: #0B132B; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(11,19,43,.1); font-variant-numeric: tabular-nums; }
+.pay-chip.on { background: #0B132B; color: #fff; }
+.pay-chip:focus-visible { outline: 2px solid #00A2FF; outline-offset: 2px; }
+.pay-custom input { all: unset; width: 64px; color: inherit; }
+.pay-custom input::placeholder { color: rgba(11,19,43,.45); }
+.pay-custom.on input::placeholder { color: rgba(255,255,255,.6); }
+.pay-into { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: rgba(11,19,43,.65); }
+.pay-into select { font: inherit; color: #0B132B; background: rgba(255,255,255,.7); border: 1px solid rgba(11,19,43,.12); border-radius: 10px; padding: 6px 8px; }
+.pay-sheet .nimbus-pay[data-layout="wallet"] { padding-top: 4px; }
+html .sheet.pay-sheet:has(.nimbus-pay[data-layout="wallet"]) { max-width: 560px; }

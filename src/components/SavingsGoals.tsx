@@ -6,6 +6,7 @@ import type { SavingsGoal } from '../types';
 import { monthlyCost } from '../bills';
 import { balanceAt, monthKey } from './MoneyCard';
 import { addDays, daysBetween, shortDate, today } from '../dates';
+import GoalDepositSheet, { type GoalProgress } from './GoalDepositSheet';
 
 const money = (n: number) => '£' + Math.round(n).toLocaleString('en-GB');
 
@@ -15,6 +16,7 @@ export default function SavingsGoals() {
   const month = monthKey(new Date());
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [topUp, setTopUp] = useState(false);
   const [draft, setDraft] = useState({ name: '', target: '', months: 3, account_id: '' as string });
 
   const bills = (store.bills ?? []).filter((b) => b.active && (b.kind === 'bill' || b.kind === 'debt'));
@@ -70,16 +72,25 @@ export default function SavingsGoals() {
     </div>
   );
 
+  // Goals share the same savings: each one only counts what the goals above it haven't used.
+  const rows = store.goals.map((g) => {
+    const target = targetOf(g);
+    const pool = Math.max(0, saved(g) - used);
+    const have = target ? Math.min(pool, target) : pool;
+    const spare = target && g.target === null ? pool - have : 0;
+    used += have;
+    return { g, target, have, spare };
+  });
+  const progress: GoalProgress[] = rows.map(({ g, have, target }) => ({ goal: g, have, target }));
+
   return (
     <section className="section">
-      <div className="between"><h2 className="h2">Savings goals</h2></div>
-      {store.goals.map((g) => {
-        // Goals share the same savings: each one only counts what the goals above it haven't used.
-        const target = targetOf(g);
-        const pool = Math.max(0, saved(g) - used);
-        const have = target ? Math.min(pool, target) : pool;
-        const spare = target && g.target === null ? pool - have : 0;
-        used += have;
+      <div className="between">
+        <h2 className="h2">Savings goals</h2>
+        {rows.length > 0 && savers.length > 0 && <button type="button" className="btn small goal-topup" onClick={() => setTopUp(true)}>💧 Add money</button>}
+      </div>
+      {topUp && <GoalDepositSheet goals={progress} savers={savers} onClose={() => setTopUp(false)} />}
+      {rows.map(({ g, target, have, spare }) => {
         if (editing === g.id) return <div key={g.id}>{form(g)}</div>;
         const pct = target ? Math.min(100, Math.round((have / target) * 100)) : 0;
         const perDay = growth(g);

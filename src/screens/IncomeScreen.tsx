@@ -7,8 +7,6 @@ import Nav from '../components/Nav';
 import { DaysPicker } from '../components/Fields';
 import { useToast } from '../toast';
 import BillsSection, { scheduleText } from '../components/BillsSection';
-import PayBillSheet, { billPaidKey } from '../components/PayBillSheet';
-import type { Bill } from '../types';
 import SavingsGoals from '../components/SavingsGoals';
 import NoSpendCard from '../components/NoSpendCard';
 import PassiveIncome from '../components/PassiveIncome';
@@ -40,7 +38,6 @@ export default function IncomeScreen() {
   const [travel, setTravel] = useState('');
   const [days, setDays] = useState<number[]>([]);
   const [adding, setAdding] = useState(false);
-  const [paying, setPaying] = useState<{ bill: Bill; day: Day } | null>(null);
   const [slip, setSlip] = useState({ paid_on: now, gross: '', net: '' });
 
   if (store.income === undefined || (!income && !store.payslips)) {
@@ -85,7 +82,6 @@ export default function IncomeScreen() {
   const period = payPeriod(payslips, now);
   const spend = spendingMoney(store.bills ?? [], income, payslips, now);
   const upcoming = billsDue(store.bills ?? [], now, addDays(period.next, -1));
-  const paidKeys = new Set((store.spends ?? []).map((s) => s.import_key).filter(Boolean));
 
   const startEdit = () => {
     setRate(r ? String(r) : '');
@@ -139,8 +135,6 @@ export default function IncomeScreen() {
           </section>
         )}
 
-        {paying && <PayBillSheet bill={paying.bill} day={paying.day} onClose={() => setPaying(null)} />}
-
         {upcoming.length > 0 && (
           <section className="card">
             <div className="between"><span className="eyebrow">Coming out before payday</span><span className="count">{money(upcoming.reduce((s, x) => s + x.bill.amount, 0))}</span></div>
@@ -150,9 +144,6 @@ export default function IncomeScreen() {
                   <span className="due-date">{day === now ? 'Today' : shortDate(day)}</span>
                   <span className="due-name">{bill.name}<span className="note"> · {scheduleText(bill)}</span></span>
                   <span className="due-amount">{money(bill.amount)}</span>
-                  {paidKeys.has(billPaidKey(bill, day))
-                    ? <span className="tag t-sage due-paid">Paid ✓</span>
-                    : <button type="button" className="link-btn due-pay" onClick={() => setPaying({ bill, day })}>Pay</button>}
                 </li>
               ))}
             </ul>

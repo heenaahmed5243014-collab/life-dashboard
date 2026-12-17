@@ -118,6 +118,11 @@ export type WaterCardProps = {
   width?: number
   className?: string
   style?: React.CSSProperties
+  /** text beside the cloud logo (default "nimbus") */
+  logo?: string
+  /** labels over the name and expiry (default "Card holder" / "Expires") */
+  holderLabel?: string
+  expiryLabel?: string
 }
 
 const Chip = () => (
@@ -143,7 +148,7 @@ const Cloud = () => (
 )
 
 export const WaterCard = React.forwardRef<WaterCardHandle, WaterCardProps>(function WaterCard(
-  { theme, number, name, expiry, cvc, brand, flipped = false, level = 0.42, bubbles = false, success = false, interactive = true, live = true, width = 360, className, style },
+  { theme, number, name, expiry, cvc, brand, flipped = false, level = 0.42, bubbles = false, success = false, interactive = true, live = true, width = 360, className, style, logo = "nimbus", holderLabel = "Card holder", expiryLabel = "Expires" },
   ref,
 ) {
   const T = CARD_THEMES[theme]
@@ -335,14 +340,14 @@ export const WaterCard = React.forwardRef<WaterCardHandle, WaterCardProps>(funct
           </div>
           <div className="nc-ui">
             <div className="nc-top">
-              <span className="nc-logo"><span className="nc-cloud"><Cloud /></span>nimbus</span>
+              <span className="nc-logo"><span className="nc-cloud"><Cloud /></span>{logo}</span>
               <span className="nc-cl"><Contactless /></span>
             </div>
             <span className="nc-chip"><Chip /></span>
             <div className="nc-num">{number}</div>
             <div className="nc-bottom">
-              <div className="nc-field"><span className="nc-lbl">Card holder</span><span className="nc-val nc-name">{name}</span></div>
-              <div className="nc-field"><span className="nc-lbl">Expires</span><span className="nc-val">{expiry}</span></div>
+              <div className="nc-field"><span className="nc-lbl">{holderLabel}</span><span className="nc-val nc-name">{name}</span></div>
+              <div className="nc-field"><span className="nc-lbl">{expiryLabel}</span><span className="nc-val">{expiry}</span></div>
               <span className="nc-brand">{brand}</span>
             </div>
           </div>
@@ -402,6 +407,14 @@ export type LiquidWalletCard = {
   last4: string
   holder: string
   expiry: string
+  /** optional: replaces "•••• •••• •••• last4" on the card */
+  numberText?: string
+  logo?: string
+  holderLabel?: string
+  expiryLabel?: string
+  /** water level 0..1 while the card sits in the stack, and where it rises to when paying */
+  level?: number
+  levelAfter?: number
 }
 
 export type LiquidPayDetails =
@@ -425,6 +438,12 @@ export type LiquidCheckoutProps = {
   sound?: boolean
   /** small line under the button */
   note?: string
+  /** wording: button verb (default "Pay"), kicker over the merchant (default "Pay to"), wallet row label (default "Card") */
+  action?: string
+  kicker?: string
+  pickLabel?: string
+  /** line under the button after success (default "Paid {amount} to {merchant}") */
+  doneText?: string
   className?: string
   style?: React.CSSProperties
 }
@@ -842,6 +861,10 @@ export function LiquidCheckout({
   resetAfter = 3200,
   sound = false,
   note,
+  action = "Pay",
+  kicker = "Pay to",
+  pickLabel = "Card",
+  doneText,
   className,
   style,
 }: LiquidCheckoutProps) {
@@ -1072,7 +1095,7 @@ export function LiquidCheckout({
     ? <span className="lc-pay-label">Processing<span className="lc-dots" aria-hidden="true"><i /><i /><i /></span></span>
     : phase === "success"
       ? <span className="lc-pay-label"><Check /></span>
-      : <span className="lc-pay-label">{mode === "wallet" ? `Pay ${money}` : `Pay ${money}`}</span>
+      : <span className="lc-pay-label">{`${action} ${money}`}</span>
 
   const panelEvents = {
     onPointerMove: (e: React.PointerEvent) => {
@@ -1089,7 +1112,7 @@ export function LiquidCheckout({
 
   const head = (
     <div className="lc-head">
-      <div className="lc-merchant"><span className="lc-kicker">Pay to</span><span className="lc-mname">{merchant}</span></div>
+      <div className="lc-merchant"><span className="lc-kicker">{kicker}</span><span className="lc-mname">{merchant}</span></div>
       <div className="lc-amount">{money}</div>
     </div>
   )
@@ -1140,7 +1163,7 @@ export function LiquidCheckout({
                 type="button"
                 role="radio"
                 aria-checked={front}
-                aria-label={`${c.label}, ${c.brand} ending in ${c.last4}`}
+                aria-label={c.numberText ? `${c.label}, ${c.numberText}` : `${c.label}, ${c.brand} ending in ${c.last4}`}
                 tabIndex={front ? 0 : -1}
                 className="lc-slot"
                 onClick={() => selectCard(c.id)}
@@ -1149,12 +1172,15 @@ export function LiquidCheckout({
                 <WaterCard
                   ref={front ? cardRef : undefined}
                   theme={c.theme}
-                  number={`•••• •••• •••• ${c.last4}`}
+                  number={c.numberText ?? `•••• •••• •••• ${c.last4}`}
                   name={c.holder}
                   expiry={c.expiry}
                   cvc="•••"
                   brand={c.brand}
-                  level={front ? level : 0.42}
+                  logo={c.logo}
+                  holderLabel={c.holderLabel}
+                  expiryLabel={c.expiryLabel}
+                  level={front && busy ? (c.levelAfter ?? level) : (c.level ?? 0.42)}
                   bubbles={front && phase === "processing"}
                   success={front && phase === "success"}
                   live={front}
@@ -1208,8 +1234,8 @@ export function LiquidCheckout({
           <>
             <div className="lc-rows">
               <div className="lc-row" ref={rowRef}>
-                <span className="lc-row-k">Card</span>
-                <span className="lc-row-v"><span className="lc-mini" style={{ background: `var(--nc-back-${selected.theme}, ${selected.theme === "sky" ? "linear-gradient(160deg,#2E9BFF,#0050CC)" : selected.theme === "glass" ? "linear-gradient(160deg,#EEF7FF,#B9DCF8)" : "linear-gradient(160deg,#16244A,#050A1C)"})` }} />{selected.label} ·· {selected.last4}</span>
+                <span className="lc-row-k">{pickLabel}</span>
+                <span className="lc-row-v"><span className="lc-mini" style={{ background: `var(--nc-back-${selected.theme}, ${selected.theme === "sky" ? "linear-gradient(160deg,#2E9BFF,#0050CC)" : selected.theme === "glass" ? "linear-gradient(160deg,#EEF7FF,#B9DCF8)" : "linear-gradient(160deg,#16244A,#050A1C)"})` }} />{selected.label}{selected.last4 ? ` ·· ${selected.last4}` : ""}</span>
               </div>
               <div className="lc-row"><span className="lc-row-k">Total</span><span className="lc-row-v">{money}</span></div>
             </div>
@@ -1217,7 +1243,7 @@ export function LiquidCheckout({
             {declined && <span className="lc-err" role="alert" style={{ display: "block", textAlign: "center" }}>{declined}</span>}
           </>
         )}
-        <div className="lc-foot" data-ok={phase === "success"}>{phase === "success" ? <><span className="lc-ok-ico"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5.5 12.5 4.2 4.2L18.5 7.8" /></svg></span>{`Paid ${money} to ${merchant}`}</> : <><Lock />{note ?? (mode === "wallet" ? "Tap a card to switch, then pay" : "Demo checkout · no real payment")}</>}</div>
+        <div className="lc-foot" data-ok={phase === "success"}>{phase === "success" ? <><span className="lc-ok-ico"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5.5 12.5 4.2 4.2L18.5 7.8" /></svg></span>{doneText ?? `Paid ${money} to ${merchant}`}</> : <><Lock />{note ?? (mode === "wallet" ? "Tap a card to switch, then pay" : "Demo checkout · no real payment")}</>}</div>
       </div>
     </div>
   )
