@@ -11,13 +11,14 @@ import { Count } from './ui/motion-bits';
 
 // The route follows the mountain's ridge (viewBox 1200 x 800), rising left to right.
 const RAW: [number, number][] = [[0, 600], [110, 565], [200, 545], [250, 560], [365, 468], [440, 490], [525, 452], [570, 465], [700, 330], [780, 318], [830, 300], [955, 172], [1060, 240], [1140, 235], [1200, 240]];
-// Squashed to 70% height so the scene is wide and slim.
-const squash = (y: number) => 36 + y * 0.7;
+// Squashed to 55% height so the scene is wide and slim.
+const squash = (y: number) => 55 + y * 0.55;
 const RIDGE: [number, number][] = RAW.map(([x, y]) => [x, squash(y)]);
 const SEEN = 'ld:climb-count';
 
 // The summit is this year's goal; if you pass it, the goal doubles.
-const goalFor = (n: number) => { let g = 100; while (n >= g) g *= 2; return g; };
+const GOAL_KEY = 'ld:applications-goal';
+const readGoal = () => { try { return Number(localStorage.getItem(GOAL_KEY)) || 500; } catch { return 500; } };
 const START = 1, SUMMIT = 11; // ridge points where the climb starts and peaks
 // A count of applications to a point on the ridge.
 function ridgeAt(n: number, goal: number): [number, number] {
@@ -80,7 +81,11 @@ export default function MountainClimb(_props: { compact?: boolean }) {
   const [name, setName] = useState('');
   const total = apps.length;
   const interviews = apps.filter((t) => t.stage === 'Interview' || t.stage === 'Offer').length;
-  const goal = goalFor(total);
+  const [goal, setGoal] = useState(readGoal);
+  const editGoal = () => {
+    const v = Number(prompt('Your goal for the year (applications)', String(goal))?.replace(/[^0-9]/g, ''));
+    if (v > 0) { setGoal(v); try { localStorage.setItem(GOAL_KEY, String(v)); } catch { /* private mode */ } }
+  };
   const [from] = useState(() => Math.min(readSeen(), total));
 
   const n = useMotionValue(from);
@@ -119,11 +124,11 @@ export default function MountainClimb(_props: { compact?: boolean }) {
       <div className="climb-head">
         <div>
           <span className="eyebrow">Job search</span>
-          <h2 className="h2">The climb</h2>
+          <h2 className="h2">Applications tracker</h2>
         </div>
       </div>
 
-      <svg className="climb-svg" viewBox="0 80 1200 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent in ${year}, goal ${goal}.`}>
+      <svg className="climb-svg" viewBox="0 80 1200 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent in ${year}, goal ${goal}.`}>
         <defs>
           <linearGradient id="climb-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E3EFF9" /><stop offset="1" stopColor="#F9F9F7" /></linearGradient>
           <pattern id="climb-hatch" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -131,13 +136,13 @@ export default function MountainClimb(_props: { compact?: boolean }) {
           </pattern>
         </defs>
         <rect x="0" y="0" width="1200" height="800" fill="url(#climb-sky)" />
-        <motion.circle cx="170" cy="170" r="38" fill="#E4F35A" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} />
+        <motion.circle cx="170" cy="160" r="34" fill="#E4F35A" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} />
         {/* Back range, the climbing mountain (hatched like the dashboard's bars), its snow cap and the foothills */}
-        <g transform="translate(0 36) scale(1 0.7)">
+        <g transform="translate(0 55) scale(1 0.55)">
         <path d="M0 520 L160 420 L300 470 L470 360 L620 430 L780 300 L900 380 L1040 290 L1200 360 L1200 800 L0 800 Z" fill="#CFE4F6" fillOpacity="0.8" />
         </g>
         <polygon points={`${pts(RIDGE)} 1200,800 0,800`} fill="url(#climb-hatch)" />
-        <g transform="translate(0 36) scale(1 0.7)">
+        <g transform="translate(0 55) scale(1 0.55)">
         <polygon points="955,172 905,232 926,222 944,242 968,222 1004,238" fill="#FFFFFF" />
         <path d="M0 640 C180 600 300 625 450 610 C620 592 760 630 900 615 C1030 602 1120 620 1200 610 L1200 800 L0 800 Z" fill="#CDEFDF" />
         </g>
@@ -160,8 +165,8 @@ export default function MountainClimb(_props: { compact?: boolean }) {
         <Dial total={total} prev={0} next={goal} onAdd={() => setAdding((v) => !v)} onRemove={remove} />
         <div className="climb-foot-text">
           <span className="eyebrow">Sent in {year}</span>
-          <b className="climb-next">{total} of {goal}</b>
-          <span className="muted small">{total === 0 ? 'Tap + when you send your first one.' : `${goal - total} more to the top${interviews ? ` · ${interviews} reached interview` : ''}`}</span>
+          <button type="button" className="climb-next" onClick={editGoal} aria-label={`${total} of ${goal}. Change the goal`}>{total} of {goal}</button>
+          <span className="muted small">{total === 0 ? 'Tap + when you send your first one.' : `${Math.max(0, goal - total)} more to the top${interviews ? ` · ${interviews} reached interview` : ''}`}</span>
           {total > 0 && <button type="button" className="link-btn climb-more" onClick={() => go(`/area/${job.id}`)}>All applications</button>}
         </div>
       </div>

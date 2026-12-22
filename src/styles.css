@@ -2604,3 +2604,5 @@ button.mb-tile { cursor: pointer; }
 .climb-minus { position: absolute; left: -4px; bottom: -4px; width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff; color: #1C1C1C; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; box-shadow: 0 0 0 1.5px rgba(28, 28, 28, 0.14), 0 6px 14px rgba(28, 28, 28, 0.12); }
 .climb-minus:active { transform: scale(0.94); }
 .climb-minus:disabled { opacity: 0.35; cursor: default; }
+.climb .climb-svg { aspect-ratio: 1200 / 340; }
+button.climb-next { border: none; background: none; padding: 0; font: inherit; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-align: left; cursor: pointer; text-decoration: underline dotted rgba(28,28,28,0.3); text-underline-offset: 4px; }
