@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 export type CardId = 'today' | 'glance' | 'climb' | 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight' | 'cycle';
 
 export const CARDS: { id: CardId; emoji: string; label: string }[] = [
-  { id: 'climb', emoji: '⛰️', label: 'Applications tracker' },
+  { id: 'climb', emoji: '⛰️', label: 'Progress' },
   { id: 'next', emoji: '👉', label: 'Do this next' },
   { id: 'today', emoji: '✅', label: 'Today (Top 3 and to-dos)' },
   { id: 'glance', emoji: '🔢', label: 'At a glance tiles' },

@@ -124,7 +124,6 @@ export default function MountainClimb(_props: { compact?: boolean }) {
       <div className="climb-head">
         <div>
           <span className="eyebrow">Progress</span>
-          <h2 className="h2">Applications tracker</h2>
         </div>
       </div>
 
