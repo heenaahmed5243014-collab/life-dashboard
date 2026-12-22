@@ -7,10 +7,9 @@ import { go } from '../router';
 import { useWorkMode } from '../workmode';
 import { Count } from './ui/motion-bits';
 
-// The red line follows the ridge of the photo (viewBox 1200 x 800), rising left to right.
+// The route follows the mountain's ridge (viewBox 1200 x 800), rising left to right.
 const RIDGE: [number, number][] = [[0, 600], [110, 565], [200, 545], [250, 560], [365, 468], [440, 490], [525, 452], [570, 465], [700, 330], [780, 318], [830, 300], [955, 172], [1060, 240], [1140, 235], [1200, 240]];
 const STOP_IDX = [1, 4, 6, 8, 11]; // start, three milestones, summit
-const PHOTO = `${import.meta.env.BASE_URL}climb-mountains.jpg`;
 const SEEN = 'ld:climb-count';
 
 // Milestones grow with you: 10, 25, 50, 100, then 25, 50, 100, 200 and so on.
@@ -80,35 +79,44 @@ export default function MountainClimb({ compact = false }: { compact?: boolean }
 
       <svg className="climb-svg" viewBox="0 110 1200 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent. Next milestone ${next}.`}>
         <defs>
-          <linearGradient id="climb-shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0E1420" stopOpacity="0.35" /><stop offset="0.5" stopColor="#0E1420" stopOpacity="0" /><stop offset="1" stopColor="#0E1420" stopOpacity="0.45" /></linearGradient>
+          <linearGradient id="climb-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E3EFF9" /><stop offset="1" stopColor="#F9F9F7" /></linearGradient>
+          <pattern id="climb-hatch" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <rect width="18" height="18" fill="#ECECE7" /><rect width="5" height="18" fill="#1C1C1C" fillOpacity="0.09" />
+          </pattern>
         </defs>
-        <image href={PHOTO} width="1200" height="800" preserveAspectRatio="xMidYMid slice" />
-        <rect width="1200" height="800" fill="url(#climb-shade)" />
-        <polyline points={pts(RIDGE)} fill="none" stroke="#FF5A4E" strokeOpacity="0.45" strokeWidth="4" strokeLinejoin="round" />
+        <rect x="0" y="0" width="1200" height="800" fill="url(#climb-sky)" />
+        <motion.circle cx="170" cy="215" r="42" fill="#E4F35A" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} />
+        {/* Back range, the climbing mountain (hatched like the dashboard's bars), its snow cap and the foothills */}
+        <path d="M0 520 L160 420 L300 470 L470 360 L620 430 L780 300 L900 380 L1040 290 L1200 360 L1200 800 L0 800 Z" fill="#CFE4F6" fillOpacity="0.8" />
+        <polygon points={`${pts(RIDGE)} 1200,800 0,800`} fill="url(#climb-hatch)" />
+        <polygon points="955,172 905,232 926,222 944,242 968,222 1004,238" fill="#FFFFFF" />
+        <path d="M0 640 C180 600 300 625 450 610 C620 592 760 630 900 615 C1030 602 1120 620 1200 610 L1200 800 L0 800 Z" fill="#CDEFDF" />
+        {/* The route: dashed all the way, solid where you have climbed */}
+        <polyline points={pts(RIDGE)} fill="none" stroke="#1C1C1C" strokeOpacity="0.35" strokeWidth="4" strokeDasharray="10 12" strokeLinecap="round" strokeLinejoin="round" />
         {total > 0 && (
-          <motion.polyline points={pts(done)} fill="none" stroke="#FF5A4E" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round"
+          <motion.polyline points={pts(done)} fill="none" stroke="#1C1C1C" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round"
             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1], delay: 0.3 }} />
         )}
         {STOP_IDX.map((ri, i) => {
           const [cx, cy] = RIDGE[ri];
           const summit = i === 4;
           const reached = i <= reachedIdx && total > 0;
-          const ly = summit ? cy - 6 : cy - 120;
-          const lx = summit ? cx + 34 : cx;
+          const ly = summit ? cy + 14 : cy - 120;
+          const lx = summit ? cx - 36 : cx;
           const below = false;
           return (
             <g key={ri}>
-              {!summit && <line x1={cx} y1={below ? cy + 16 : cy - 16} x2={cx} y2={below ? ly - 76 : ly + 14} stroke="#fff" strokeOpacity="0.55" strokeWidth="2.5" />}
-              <circle cx={cx} cy={cy} r={reached ? 15 : 12} fill="#fff" stroke={reached ? '#FF5A4E' : 'none'} strokeWidth="6" />
-              <text x={lx} y={ly - 32} textAnchor={summit ? 'start' : 'middle'} fontSize="46" fontWeight="800" fill="#FF6B5E">{i === 0 ? 'Start' : stops[i]}</text>
-              <text x={lx} y={ly + 6} textAnchor={summit ? 'start' : 'middle'} fontSize="30" fill="#fff" fillOpacity="0.85">{i === 0 ? 'first step' : 'applied'}</text>
+              {!summit && <line x1={cx} y1={below ? cy + 16 : cy - 16} x2={cx} y2={below ? ly - 76 : ly + 14} stroke="#1C1C1C" strokeOpacity="0.3" strokeWidth="2.5" />}
+              <circle cx={cx} cy={cy} r={reached ? 16 : 13} fill={reached ? '#E4F35A' : '#fff'} stroke="#1C1C1C" strokeWidth="5" />
+              <text x={lx} y={ly - 32} textAnchor={summit ? 'end' : 'middle'} fontSize="46" fontWeight="800" fill="#1C1C1C">{i === 0 ? 'Start' : stops[i]}</text>
+              <text x={lx} y={ly + 6} textAnchor={summit ? 'end' : 'middle'} fontSize="30" fill="#5E5E59">{i === 0 ? 'first step' : 'applied'}</text>
             </g>
           );
         })}
         <motion.g style={{ x, y }}>
           <motion.g style={{ y: bob }}>
-            <line x1={0} y1={34} x2={0} y2={52} stroke="#fff" strokeOpacity={0.7} strokeWidth={3} />
-            <circle r={40} fill="#1C1C1C" stroke="#fff" strokeWidth={7} />
+            <line x1={0} y1={34} x2={0} y2={52} stroke="#1C1C1C" strokeWidth={4} />
+            <circle r={40} fill="#1C1C1C" stroke="#E4F35A" strokeWidth={8} />
             <text textAnchor="middle" dy="0.35em" fontSize={30} fontWeight={800} fill="#fff">You</text>
           </motion.g>
         </motion.g>
