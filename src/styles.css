@@ -2569,3 +2569,5 @@ button.mb-tile { cursor: pointer; }
 .climb-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .climb-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
 .climb-more { align-self: flex-start; }
+.climb-actions { display: flex; align-items: center; gap: 14px; }
+.climb-actions .link-btn { white-space: nowrap; }
