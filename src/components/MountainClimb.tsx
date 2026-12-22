@@ -123,7 +123,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
     <section className="climb card">
       <div className="climb-head">
         <div>
-          <span className="eyebrow">Job search</span>
+          <span className="eyebrow">Progress</span>
           <h2 className="h2">Applications tracker</h2>
         </div>
       </div>
