@@ -78,7 +78,7 @@ export default function MountainClimb({ compact = false }: { compact?: boolean }
         {total === 0 ? 'Every application is a step up the mountain. Send your first to set off.' : `${next - total} more to reach ${next}.${interviews ? ` ${interviews} reached interview stage.` : ''}`}
       </p>
 
-      <svg className="climb-svg" viewBox="0 0 1200 800" role="img" aria-label={`${total} applications sent. Next milestone ${next}.`}>
+      <svg className="climb-svg" viewBox="0 110 1200 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent. Next milestone ${next}.`}>
         <defs>
           <linearGradient id="climb-shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0E1420" stopOpacity="0.35" /><stop offset="0.5" stopColor="#0E1420" stopOpacity="0" /><stop offset="1" stopColor="#0E1420" stopOpacity="0.45" /></linearGradient>
         </defs>
@@ -93,7 +93,7 @@ export default function MountainClimb({ compact = false }: { compact?: boolean }
           const [cx, cy] = RIDGE[ri];
           const summit = i === 4;
           const reached = i <= reachedIdx && total > 0;
-          const ly = summit ? cy - 40 : cy - 140;
+          const ly = summit ? cy - 6 : cy - 120;
           const lx = summit ? cx + 34 : cx;
           const below = false;
           return (
