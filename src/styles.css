@@ -2600,3 +2600,4 @@ button.mb-tile { cursor: pointer; }
 .climb .climb-dial-mid b { font-size: 2.1rem; font-weight: 800; color: var(--ink); }
 .climb .climb-dial-mid b * { font: inherit; color: inherit; }
 .climb-plus { border: none; box-shadow: 0 6px 14px rgba(28, 28, 28, 0.22); }
+.earn-eye { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: none; background: rgba(28, 28, 28, 0.06); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 10px; }

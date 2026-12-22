@@ -15,6 +15,7 @@ import MoneyCard from '../components/MoneyCard';
 import MonthReview from '../components/MonthReview';
 import MoneyDeck from '../components/MoneyDeck';
 import { LockIcon, lockFinance, usePin } from '../pin';
+import { EyeIcon, useEarningsHidden } from '../hide';
 import { billsDue, payPeriod, spendingMoney } from '../bills';
 
 /** A section folded to one line; tap to open. Remembered on this phone. */
@@ -50,6 +51,9 @@ function workDaysBetween(from: Day, to: Day, days: number[]): number {
 
 export default function IncomeScreen() {
   const store = useStore();
+  const [earnHidden, toggleEarn] = useEarningsHidden();
+  const em = (n: number) => (earnHidden ? '£••••' : money(n));
+  const emRound = (n: number) => (earnHidden ? '£••••' : roundMoney(n));
   const toast = useToast();
   const pin = usePin();
   const income = store.income ?? null;
@@ -95,9 +99,9 @@ export default function IncomeScreen() {
   const net = (daysWorked: number) => {
     const gross = r * daysWorked;
     const parts: string[] = [];
-    if (takeHome) parts.push(`≈ ${roundMoney(gross * takeHome)} take-home`);
-    if (t) parts.push(`${money(t * daysWorked)} travel`);
-    if (takeHome && t) parts.push(`≈ ${roundMoney(gross * takeHome - t * daysWorked)} left`);
+    if (takeHome) parts.push(`≈ ${emRound(gross * takeHome)} take-home`);
+    if (t) parts.push(`${em(t * daysWorked)} travel`);
+    if (takeHome && t) parts.push(`≈ ${emRound(gross * takeHome - t * daysWorked)} left`);
     return parts.length ? ' · ' + parts.join(' · ') : '';
   };
 
@@ -187,17 +191,18 @@ export default function IncomeScreen() {
           </Fold>
         )}
 
-        <Fold id="earnings" title="Earnings" summary={r ? `${money(r * monthSoFar)} this month` : undefined}>
+        <Fold id="earnings" title="Earnings" summary={r ? `${em(r * monthSoFar)} this month` : undefined}>
+        <button type="button" className="earn-eye" aria-pressed={!earnHidden} onClick={toggleEarn}><EyeIcon off={earnHidden} /> {earnHidden ? 'Show amounts' : 'Hide amounts'}</button>
         <section className="card">
           <div className="between"><span className="eyebrow">Earned this week</span><span className="count">{weekSoFar} of {weekAll} days</span></div>
-          <div className="big-money">{money(r * weekSoFar)}</div>
-          <p className="note">of {money(r * weekAll)} this week{net(weekAll)}</p>
+          <div className="big-money">{em(r * weekSoFar)}</div>
+          <p className="note">of {em(r * weekAll)} this week{net(weekAll)}</p>
           <div className="progress"><div className="bar"><i style={{ width: `${weekAll ? (weekSoFar / weekAll) * 100 : 0}%` }} /></div></div>
         </section>
         <section className="card">
           <div className="between"><span className="eyebrow">{MONTHS[Number(now.slice(5, 7)) - 1]}</span><span className="count">{monthSoFar} of {monthAll} days</span></div>
-          <div className="mid-money">{money(r * monthSoFar)} <span className="note">so far</span></div>
-          <p className="note">{money(r * monthAll)} expected this month{net(monthAll)}</p>
+          <div className="mid-money">{em(r * monthSoFar)} <span className="note">so far</span></div>
+          <p className="note">{em(r * monthAll)} expected this month{net(monthAll)}</p>
           <div className="progress"><div className="bar"><i style={{ width: `${monthAll ? (monthSoFar / monthAll) * 100 : 0}%` }} /></div></div>
         </section>
         <section className="card">
@@ -221,12 +226,12 @@ export default function IncomeScreen() {
             </div>
           ) : (
             <>
-              <div className="mid-money">{money(r)} <span className="note">a day · {daysLabel(workDays)}</span></div>
+              <div className="mid-money">{em(r)} <span className="note">a day · {daysLabel(workDays)}</span></div>
               <div className="meta">
-                {takeHome && <span className="tag t-sage">≈ {money(r * takeHome)} a day take-home ({pct}%)</span>}
-                {t > 0 && <span className="tag t-amber">{money(t)} travel a work day</span>}
-                {takeHome && t > 0 && <span className="tag t-violet">≈ {money(r * takeHome - t)} a day after tax and travel</span>}
-                <span className="tag">≈ {roundMoney(yearly)} a year before tax</span>
+                {takeHome && <span className="tag t-sage">≈ {em(r * takeHome)} a day take-home ({pct}%)</span>}
+                {t > 0 && <span className="tag t-amber">{em(t)} travel a work day</span>}
+                {takeHome && t > 0 && <span className="tag t-violet">≈ {em(r * takeHome - t)} a day after tax and travel</span>}
+                <span className="tag">≈ {emRound(yearly)} a year before tax</span>
               </div>
               <p className="note">Assumes every work day is paid. Holidays and sick days show on your payslips.</p>
             </>
@@ -237,14 +242,15 @@ export default function IncomeScreen() {
         </Fold>
 
         <Fold id="payslips" title="Payslips" summary={payslips.length ? String(payslips.length) : undefined}>
+        <button type="button" className="earn-eye" aria-pressed={!earnHidden} onClick={toggleEarn}><EyeIcon off={earnHidden} /> {earnHidden ? 'Show amounts' : 'Hide amounts'}</button>
         <section className="section">
           <div className="between"><h2 className="h2">Payslips</h2><span className="count">{payslips.length}</span></div>
           {payslips.map((p) => (
             <div key={p.id} className="payslip-row">
               <span className="payslip-date">{shortDate(p.paid_on)}</span>
               <span className="payslip-figures">
-                <span>{money(p.gross)} <span className="note">total</span></span>
-                <span className="payslip-net">{money(p.net)} <span className="note">take-home{p.gross ? ` · ${Math.round((p.net / p.gross) * 100)}%` : ''}</span></span>
+                <span>{em(p.gross)} <span className="note">total</span></span>
+                <span className="payslip-net">{em(p.net)} <span className="note">take-home{p.gross ? ` · ${Math.round((p.net / p.gross) * 100)}%` : ''}</span></span>
               </span>
               <button type="button" className="slot-x" aria-label={`Delete payslip for ${shortDate(p.paid_on)}`} onClick={() => { if (confirm('Delete this payslip?')) store.deletePayslip(p.id); }}>×</button>
             </div>

@@ -49,3 +49,22 @@ export function useNetWorthHidden(): [boolean, () => void] {
   };
   return [hidden, toggle];
 }
+
+/** Earnings and payslips: hidden every time the app opens. The eye shows them until the app is closed. */
+const EARN_KEY = 'ld:earnings-shown';
+const EARN_EVENT = 'ld:earnings-shown';
+const readEarn = () => { try { return sessionStorage.getItem(EARN_KEY) !== '1'; } catch { return true; } };
+
+export function useEarningsHidden(): [boolean, () => void] {
+  const [hidden, setHidden] = useState(readEarn);
+  useEffect(() => {
+    const sync = () => setHidden(readEarn());
+    addEventListener(EARN_EVENT, sync);
+    return () => removeEventListener(EARN_EVENT, sync);
+  }, []);
+  const toggle = () => {
+    try { sessionStorage.setItem(EARN_KEY, readEarn() ? '1' : '0'); } catch { setHidden((h) => !h); return; }
+    dispatchEvent(new Event(EARN_EVENT));
+  };
+  return [hidden, toggle];
+}
