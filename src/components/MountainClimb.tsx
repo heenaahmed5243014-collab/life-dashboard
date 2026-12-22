@@ -2,7 +2,7 @@
 // application sent this year. The summit is the year's goal.
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
-import { Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { useToast } from '../toast';
 import { useStore } from '../store';
 import { go } from '../router';
@@ -51,7 +51,7 @@ function Hiker({ stride }: { stride: MotionValue<number> }) {
 }
 
 // The dial: how far through this year's goal, with a + to log an application.
-function Dial({ total, prev, next, onAdd }: { total: number; prev: number; next: number; onAdd: () => void }) {
+function Dial({ total, prev, next, onAdd, onRemove }: { total: number; prev: number; next: number; onAdd: () => void; onRemove: () => void }) {
   const share = Math.max(0, Math.min(1, (total - prev) / Math.max(1, next - prev)));
   return (
     <div className="climb-dial">
@@ -61,6 +61,7 @@ function Dial({ total, prev, next, onAdd }: { total: number; prev: number; next:
           initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, share) }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} />
       </svg>
       <div className="climb-dial-mid"><b><Count value={total} /></b><span>this year</span></div>
+      <button type="button" className="climb-minus" aria-label="Take off the last application" onClick={onRemove} disabled={total === 0}><Minus size={20} strokeWidth={2.6} /></button>
       <button type="button" className="climb-plus" aria-label="Add an application" onClick={onAdd}><Plus size={22} strokeWidth={2.6} /></button>
     </div>
   );
@@ -103,6 +104,13 @@ export default function MountainClimb(_props: { compact?: boolean }) {
     const t = store.addTask({ title, domain_id: job.id, kind: 'project', stage: 'Applied' });
     setName(''); setAdding(false);
     toast({ message: `${title} added. One step up!`, undo: () => store.updateTask(t.id, { status: 'not_doing' }) });
+  };
+  // Minus: take off the most recently added application this year (undo puts it back).
+  const remove = () => {
+    const last = [...apps].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (!last) return;
+    store.updateTask(last.id, { status: 'not_doing' });
+    toast({ message: `${last.title} taken off.`, undo: () => store.updateTask(last.id, { status: last.status }) });
   };
   const done = RIDGE.filter(([px]) => px <= hx).concat([ridgeAt(total, goal)]);
 
@@ -149,7 +157,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
       </svg>
 
       <div className="climb-foot">
-        <Dial total={total} prev={0} next={goal} onAdd={() => setAdding((v) => !v)} />
+        <Dial total={total} prev={0} next={goal} onAdd={() => setAdding((v) => !v)} onRemove={remove} />
         <div className="climb-foot-text">
           <span className="eyebrow">Sent in {year}</span>
           <b className="climb-next">{total} of {goal}</b>

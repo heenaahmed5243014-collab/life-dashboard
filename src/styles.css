@@ -2601,3 +2601,6 @@ button.mb-tile { cursor: pointer; }
 .climb .climb-dial-mid b * { font: inherit; color: inherit; }
 .climb-plus { border: none; box-shadow: 0 6px 14px rgba(28, 28, 28, 0.22); }
 .earn-eye { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: none; background: rgba(28, 28, 28, 0.06); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+.climb-minus { position: absolute; left: -4px; bottom: -4px; width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff; color: #1C1C1C; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; box-shadow: 0 0 0 1.5px rgba(28, 28, 28, 0.14), 0 6px 14px rgba(28, 28, 28, 0.12); }
+.climb-minus:active { transform: scale(0.94); }
+.climb-minus:disabled { opacity: 0.35; cursor: default; }
