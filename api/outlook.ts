@@ -18,7 +18,11 @@ const SB_KEY = process.env.VITE_SUPABASE_KEY;
 const CLIENT_ID = process.env.MS_CLIENT_ID;
 const CLIENT_SECRET = process.env.MS_CLIENT_SECRET;
 const SCOPE = 'offline_access User.Read Mail.Read';
-const AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0';
+// 'common' works for apps open to every kind of Microsoft account. An app registered for personal
+// accounts only must use 'consumers' (Microsoft answers AADSTS90023 otherwise), so we fall back to it.
+const AUTH_BASE = 'https://login.microsoftonline.com';
+let TENANT = process.env.MS_TENANT || 'common';
+const AUTH = `${AUTH_BASE}/common/oauth2/v2.0`;
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -58,7 +62,15 @@ async function userOf(token: string): Promise<string | null> {
 
 /* ---------- Microsoft ---------- */
 async function tokens(params: Record<string, string>): Promise<{ access_token: string; refresh_token?: string }> {
-  const res = await fetch(`${AUTH}/token`, {
+  try {
+    return await tokensAt(TENANT, params);
+  } catch (e) {
+    if (TENANT === 'common' && /AADSTS90023/.test(String((e as Error).message))) { TENANT = 'consumers'; return tokensAt(TENANT, params); }
+    throw e;
+  }
+}
+async function tokensAt(tenant: string, params: Record<string, string>): Promise<{ access_token: string; refresh_token?: string }> {
+  const res = await fetch(`${AUTH_BASE}/${tenant}/oauth2/v2.0/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: CLIENT_ID!, client_secret: CLIENT_SECRET!, scope: SCOPE, ...params }),
