@@ -13,6 +13,7 @@ import PassiveIncome from '../components/PassiveIncome';
 import BudgetSection from '../components/BudgetSection';
 import MoneyCard from '../components/MoneyCard';
 import MonthReview from '../components/MonthReview';
+import MoneyDeck from '../components/MoneyDeck';
 import { LockIcon, lockFinance, usePin } from '../pin';
 import { billsDue, payPeriod, spendingMoney } from '../bills';
 
@@ -140,22 +141,7 @@ export default function IncomeScreen() {
 
         <MoneyCard />
 
-        {(spend || upcoming.length > 0) && (
-          <div className="money-tiles">
-            {spend && (
-              <div className="m-tile">
-                <span className="g-label">Spend until payday</span>
-                <span className="g-num">{roundMoney(Math.max(0, spend.perWeek))}<small> a week</small></span>
-                <span className="g-sub">Payday {shortDate(period.next)}</span>
-              </div>
-            )}
-            <div className="m-tile">
-              <span className="g-label">Due before payday</span>
-              <span className="g-num">{roundMoney(upcoming.reduce((s, x) => s + x.bill.amount, 0))}</span>
-              <span className="g-sub">{upcoming.length ? `${upcoming.length} bill${upcoming.length === 1 ? '' : 's'}` : 'Nothing due'}</span>
-            </div>
-          </div>
-        )}
+        <MoneyDeck now={now} perWeek={spend ? spend.perWeek : null} nextPayday={period.next} dueTotal={upcoming.reduce((s, x) => s + x.bill.amount, 0)} dueCount={upcoming.length} />
 
         <h2 className="h2 money-more">More</h2>
 

@@ -30,6 +30,7 @@ import { onboardingProgress } from '../onboarding';
 import { PinGate, useMoneyMask } from '../pin';
 import WeightCard, { WeightHidden } from '../components/WeightCard';
 import QuickWin from '../components/QuickWin';
+import GlanceDeck from '../components/GlanceDeck';
 import WeekProgress from '../components/WeekProgress';
 import MirrorCard, { QUIET_RE } from '../components/MirrorCard';
 import { DurationPicker, hasSessions, isGym, plannedSession, SessionPicker } from '../components/GymSessions';
@@ -563,33 +564,7 @@ function TodayBody() {
       </section>
     ),
     glance: (
-      <section className="section">
-        <h2 className="h2">At a glance</h2>
-        <div className="glance-tiles">
-          <button type="button" className="g-tile" onClick={() => go('/routines')}>
-            <span className="g-label">Routines</span>
-            <span className="g-num">{routinesDone} of {data.routines.length}</span>
-            <span className="g-bar" aria-hidden="true"><i style={{ width: `${data.routines.length ? (routinesDone / data.routines.length) * 100 : 0}%` }} /></span>
-          </button>
-          {!work.active && (
-            <button type="button" className="g-tile" onClick={() => go('/cycle')}>
-              <span className="g-label">Cycle</span>
-              <span className="g-num">{cyc.day === null ? 'Add dates' : cyc.onPeriod ? `Period day ${cyc.day}` : `Day ${cyc.day}`}</span>
-              <span className="g-sub">{cyc.inDays === null || cyc.onPeriod ? 'Tap to open' : cyc.inDays > 0 ? `Next in ~${cyc.inDays} days` : cyc.inDays === 0 ? 'Could start today' : `${-cyc.inDays} days late`}</span>
-            </button>
-          )}
-          <button type="button" className="g-tile" onClick={() => go('/content')}>
-            <span className="g-label">Email</span>
-            <span className="g-num">{replies.length ? `${replies.length} to reply` : 'All replied'}</span>
-            <span className="g-sub">{replies[0] ? mask(replies[0].sender ?? replies[0].subject ?? '') : 'Nothing waiting on you'}</span>
-          </button>
-          <div className="g-tile vacant" aria-label="Steps: Apple Watch coming soon">
-            <span className="g-label">Steps</span>
-            <span className="g-num">—</span>
-            <span className="g-sub">Apple Watch, coming soon</span>
-          </div>
-        </div>
-      </section>
+      <GlanceDeck now={now} routines={data.routines} cyc={cyc} showCycle={!work.active} replies={replies} mask={mask} />
     ),
     quick: (
       <>
