@@ -166,7 +166,8 @@ async function syncOne(q: ReturnType<typeof db>, conn: Conn): Promise<{ added?: 
     if ((e as { code?: string }).code === 'invalid_grant' || /unsupported state|auth/i.test(String(e))) return { reconnect: true };
     throw e;
   }
-  const since = conn.last_sync ?? new Date(Date.now() - 3 * 864e5).toISOString();
+  // Graph wants a plain UTC time (…Z); the database gives '+00:00', whose '+' a URL turns into a space.
+  const since = new Date(conn.last_sync ?? Date.now() - 3 * 864e5).toISOString().replace(/\.\d+Z$/, 'Z');
   const started = new Date().toISOString();
   const sel = '$select=id,conversationId,subject,bodyPreview,from,toRecipients,receivedDateTime,sentDateTime,inferenceClassification&$top=30';
   const [inbox, sent] = await Promise.all([
