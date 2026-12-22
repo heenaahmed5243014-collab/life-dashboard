@@ -14,6 +14,7 @@ import BudgetSection from '../components/BudgetSection';
 import MoneyCard from '../components/MoneyCard';
 import MonthReview from '../components/MonthReview';
 import MoneyDeck from '../components/MoneyDeck';
+import AllocationCard from '../components/AllocationCard';
 import { LockIcon, lockFinance, usePin } from '../pin';
 import { EyeIcon, useEarningsHidden } from '../hide';
 import { billsDue, payPeriod, spendingMoney } from '../bills';
@@ -146,6 +147,7 @@ export default function IncomeScreen() {
         <MoneyCard />
 
         <MoneyDeck now={now} perWeek={spend ? spend.perWeek : null} nextPayday={period.next} dueTotal={upcoming.reduce((s, x) => s + x.bill.amount, 0)} dueCount={upcoming.length} />
+        <AllocationCard now={now} />
 
         <h2 className="h2 money-more">More</h2>
 
