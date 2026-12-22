@@ -11,8 +11,8 @@ import { Count } from './ui/motion-bits';
 
 // The route follows the mountain's ridge (viewBox 1200 x 800), rising left to right.
 const RAW: [number, number][] = [[0, 600], [110, 565], [200, 545], [250, 560], [365, 468], [440, 490], [525, 452], [570, 465], [700, 330], [780, 318], [830, 300], [955, 172], [1060, 240], [1140, 235], [1200, 240]];
-// Squashed to 55% height so the scene is wide and slim.
-const squash = (y: number) => 55 + y * 0.55;
+// Squashed to 40% height so the scene is wide and slim.
+const squash = (y: number) => 81 + y * 0.4;
 const RIDGE: [number, number][] = RAW.map(([x, y]) => [x, squash(y)]);
 const SEEN = 'ld:climb-count';
 
@@ -61,7 +61,7 @@ function Dial({ total, prev, next, onAdd, onRemove }: { total: number; prev: num
         <motion.circle cx="60" cy="60" r="50" fill="none" stroke="#1C1C1C" strokeWidth="12" strokeLinecap="round" transform="rotate(-90 60 60)"
           initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, share) }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} />
       </svg>
-      <div className="climb-dial-mid"><b><Count value={total} /></b><span>this year</span></div>
+      <div className="climb-dial-mid"><b><Count value={total} /></b></div>
       <button type="button" className="climb-minus" aria-label="Take off the last application" onClick={onRemove} disabled={total === 0}><Minus size={20} strokeWidth={2.6} /></button>
       <button type="button" className="climb-plus" aria-label="Add an application" onClick={onAdd}><Plus size={22} strokeWidth={2.6} /></button>
     </div>
@@ -127,7 +127,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
         </div>
       </div>
 
-      <svg className="climb-svg" viewBox="0 80 1200 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent in ${year}, goal ${goal}.`}>
+      <svg className="climb-svg" viewBox="0 84 1200 256" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent in ${year}, goal ${goal}.`}>
         <defs>
           <linearGradient id="climb-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E3EFF9" /><stop offset="1" stopColor="#F9F9F7" /></linearGradient>
           <pattern id="climb-hatch" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -135,13 +135,13 @@ export default function MountainClimb(_props: { compact?: boolean }) {
           </pattern>
         </defs>
         <rect x="0" y="0" width="1200" height="800" fill="url(#climb-sky)" />
-        <motion.circle cx="170" cy="160" r="34" fill="#E4F35A" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} />
+        <motion.circle cx="170" cy="140" r="26" fill="#E4F35A" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} />
         {/* Back range, the climbing mountain (hatched like the dashboard's bars), its snow cap and the foothills */}
-        <g transform="translate(0 55) scale(1 0.55)">
+        <g transform="translate(0 81) scale(1 0.4)">
         <path d="M0 520 L160 420 L300 470 L470 360 L620 430 L780 300 L900 380 L1040 290 L1200 360 L1200 800 L0 800 Z" fill="#CFE4F6" fillOpacity="0.8" />
         </g>
         <polygon points={`${pts(RIDGE)} 1200,800 0,800`} fill="url(#climb-hatch)" />
-        <g transform="translate(0 55) scale(1 0.55)">
+        <g transform="translate(0 81) scale(1 0.4)">
         <polygon points="955,172 905,232 926,222 944,242 968,222 1004,238" fill="#FFFFFF" />
         <path d="M0 640 C180 600 300 625 450 610 C620 592 760 630 900 615 C1030 602 1120 620 1200 610 L1200 800 L0 800 Z" fill="#CDEFDF" />
         </g>
@@ -157,7 +157,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
           <motion.path d="M0 -58 L40 -46 L0 -34 Z" fill="#E4F35A" stroke="#1C1C1C" strokeWidth="4" strokeLinejoin="round"
             animate={{ skewY: [0, -6, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
         </g>
-        <motion.g style={{ x, y }}><Hiker stride={stride} /></motion.g>
+        <motion.g style={{ x, y }}><g transform="scale(0.8)"><Hiker stride={stride} /></g></motion.g>
       </svg>
 
       <div className="climb-foot">
