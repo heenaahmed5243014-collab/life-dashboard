@@ -17,7 +17,8 @@ const SB_URL = process.env.VITE_SUPABASE_URL;
 const SB_KEY = process.env.VITE_SUPABASE_KEY;
 const CLIENT_ID = process.env.MS_CLIENT_ID;
 const CLIENT_SECRET = process.env.MS_CLIENT_SECRET;
-const SCOPE = 'offline_access User.Read Mail.Read';
+// Mail.ReadWrite lets the clean-up move a sender's emails to Archive or a folder (it never deletes or sends).
+const SCOPE = 'offline_access User.Read Mail.ReadWrite';
 // 'common' works for apps open to every kind of Microsoft account. An app registered for personal
 // accounts only must use 'consumers' (Microsoft answers AADSTS90023 otherwise), so we fall back to it.
 const AUTH_BASE = 'https://login.microsoftonline.com';
@@ -231,6 +232,95 @@ async function syncOne(q: ReturnType<typeof db>, conn: Conn): Promise<{ added?: 
   return { added: add.length, updated, closed, last_sync: started };
 }
 
+/* ---------- inbox clean-up: senders, unsubscribe, archive or move ---------- */
+type Sender = { account: string; address: string; name: string; count: number; unread: number; latest: string; latestId: string; subject: string; bulk: boolean };
+
+/** A fresh Microsoft access for one connected address (or null if it needs signing in again). */
+async function accessFor(q: ReturnType<typeof db>, email: string): Promise<string | null> {
+  const rows = (await q(`mail_connections?select=email,token_enc&email=eq.${encodeURIComponent(email)}`)) as Conn[];
+  if (!rows[0]) throw new Error('That inbox isn’t connected');
+  try {
+    const t = await tokens({ grant_type: 'refresh_token', refresh_token: unlock(rows[0].token_enc) });
+    if (t.refresh_token) await q(`mail_connections?email=eq.${encodeURIComponent(email)}`, { method: 'PATCH', body: JSON.stringify({ token_enc: lock(t.refresh_token) }) });
+    return t.access_token;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'invalid_grant' || /consent|scope|AADSTS65001/i.test(String(e))) return null;
+    throw e;
+  }
+}
+
+/** Everyone who emailed your inboxes in the last 30 days, noisiest first. */
+async function senders(q: ReturnType<typeof db>) {
+  const rows = (await q('mail_connections?select=email&order=created_at')) as { email: string }[];
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().replace(/\.\d+Z$/, 'Z');
+  const out: Sender[] = [];
+  const reconnect: string[] = [];
+  for (const { email } of rows) {
+    const access = await accessFor(q, email);
+    if (!access) { reconnect.push(email); continue; }
+    const res = await graph<{ value: Msg[] & { isRead?: boolean }[] }>(access, `/me/mailFolders/inbox/messages?$select=id,from,subject,receivedDateTime,isRead,inferenceClassification&$filter=receivedDateTime ge ${since}&$orderby=receivedDateTime desc&$top=500`);
+    const by = new Map<string, Sender>();
+    for (const m of res.value as (Msg & { isRead?: boolean })[]) {
+      const address = (m.from?.emailAddress.address ?? '').toLowerCase();
+      if (!address || address === email.toLowerCase()) continue;
+      const g = by.get(address) ?? { account: email, address, name: m.from?.emailAddress.name || address, count: 0, unread: 0, latest: m.receivedDateTime ?? '', latestId: m.id, subject: m.subject ?? '', bulk: false };
+      g.count++; if (!m.isRead) g.unread++;
+      if (m.inferenceClassification === 'other' || /no-?reply|newsletter|news@|marketing|info@|hello@|offers|deals/i.test(address)) g.bulk = true;
+      by.set(address, g);
+    }
+    out.push(...by.values());
+  }
+  out.sort((a, b) => Number(b.bulk) - Number(a.bulk) || b.count - a.count);
+  return { senders: out.slice(0, 60), reconnect };
+}
+
+const safeHttps = (u: string) => { try { const x = new URL(u); return x.protocol === 'https:' && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(x.hostname) ? x.href : null; } catch { return null; } };
+
+/** Unsubscribe the way the sender asks: one-click where offered, else hand back their page or email. */
+async function unsubscribe(q: ReturnType<typeof db>, account: string, messageId: string) {
+  const access = await accessFor(q, account);
+  if (!access) return { reconnect: true };
+  const m = await graph<{ internetMessageHeaders?: { name: string; value: string }[] }>(access, `/me/messages/${encodeURIComponent(messageId)}?$select=internetMessageHeaders`);
+  const h = (n: string) => m.internetMessageHeaders?.find((x) => x.name.toLowerCase() === n)?.value ?? '';
+  const links = [...h('list-unsubscribe').matchAll(/<([^>]+)>/g)].map((x) => x[1].trim());
+  const web = links.map(safeHttps).find(Boolean) ?? null;
+  const mail = links.find((l) => /^mailto:/i.test(l)) ?? null;
+  if (web && /one-click/i.test(h('list-unsubscribe-post'))) {
+    const r = await fetch(web, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click', redirect: 'follow' }).catch(() => null);
+    if (r && r.status < 400) return { done: true };
+  }
+  if (web) return { open: web };
+  if (mail) return { open: mail };
+  return { none: true };
+}
+
+/** Move every email from one sender in the inbox to Archive, or to a folder (made if it's new). */
+async function tidy(q: ReturnType<typeof db>, account: string, address: string, folder?: string) {
+  const access = await accessFor(q, account);
+  if (!access) return { reconnect: true };
+  let dest = 'archive';
+  if (folder) {
+    const name = folder.trim().slice(0, 60);
+    const found = await graph<{ value: { id: string }[] }>(access, `/me/mailFolders?$filter=${encodeURIComponent(`displayName eq '${name.replace(/'/g, "''")}'`)}&$select=id`);
+    if (found.value[0]) dest = found.value[0].id;
+    else {
+      const res = await fetch(`${GRAPH}/me/mailFolders`, { method: 'POST', headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' }, body: JSON.stringify({ displayName: name }) });
+      if (!res.ok) throw new Error(`Outlook ${res.status}: couldn’t make the folder`);
+      dest = ((await res.json()) as { id: string }).id;
+    }
+  }
+  const list = await graph<{ value: { id: string }[] }>(access, `/me/mailFolders/inbox/messages?$filter=${encodeURIComponent(`from/emailAddress/address eq '${address.replace(/'/g, "''")}'`)}&$select=id&$top=200`);
+  let moved = 0;
+  for (let i = 0; i < list.value.length; i += 20) {
+    const requests = list.value.slice(i, i + 20).map((m, n) => ({ id: String(n), method: 'POST', url: `/me/messages/${m.id}/move`, headers: { 'content-type': 'application/json' }, body: { destinationId: dest } }));
+    const res = await fetch(`${GRAPH}/$batch`, { method: 'POST', headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' }, body: JSON.stringify({ requests }) });
+    if (!res.ok) throw new Error(`Outlook ${res.status}: couldn’t move the emails`);
+    const out = (await res.json()) as { responses: { status: number }[] };
+    moved += out.responses.filter((r) => r.status < 300).length;
+  }
+  return { moved };
+}
+
 export async function POST(req: Request): Promise<Response> {
   if (!SB_URL || !SB_KEY) return json(503, { error: 'not_configured' });
   if (!CLIENT_ID || !CLIENT_SECRET) return json(503, { error: 'outlook_not_configured' });
@@ -258,6 +348,9 @@ export async function POST(req: Request): Promise<Response> {
       return json(200, await sync(token));
     }
     if (body.action === 'sync') return json(200, await sync(token));
+    if (body.action === 'senders') return json(200, await senders(db(token)));
+    if (body.action === 'unsubscribe') return json(200, await unsubscribe(db(token), String(body.account ?? ''), String(body.message ?? '')));
+    if (body.action === 'tidy') return json(200, await tidy(db(token), String(body.account ?? ''), String(body.address ?? ''), body.folder ? String(body.folder) : undefined));
     if (body.action === 'disconnect') {
       const one = body.email ? `&email=eq.${encodeURIComponent(String(body.email))}` : '';
       await db(token)(`mail_connections?provider=eq.outlook${one}`, { method: 'DELETE' });

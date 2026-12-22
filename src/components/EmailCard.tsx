@@ -7,6 +7,7 @@ import { useToast } from '../toast';
 import { callAgent } from '../agent';
 import type { EmailItem } from '../types';
 import { isDemo } from '../backend';
+import InboxCleanup from './InboxCleanup';
 import { connectOutlook, disconnectOutlook, syncMail, useMailStatus } from '../outlook';
 
 const ago = (iso: string | null | undefined) => {
@@ -128,6 +129,7 @@ export default function EmailCard() {
     <section className="card em-card" aria-label="Email">
       <div className="between"><span className="eyebrow">✉️ Email</span>{replyN === 0 && waitN === 0 ? <span className="tag tag-today">Inbox zero</span> : <span className="count">{replyN + waitN} open</span>}</div>
       <MailBar />
+      {!isDemo && <InboxCleanup />}
       <div className="em-stats">
         <button type="button" className={tab === 'reply' ? 'on' : ''} onClick={() => setTab('reply')}><b>{replyN}</b><span>Reply needed{oldest >= 3 ? ` · oldest ${oldest}d` : ''}</span></button>
         <button type="button" className={tab === 'waiting' ? 'on' : ''} onClick={() => setTab('waiting')}><b>{waitN}</b><span>Waiting on them{chaseN ? ` · ${chaseN} to chase` : ''}</span></button>
