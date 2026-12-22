@@ -1,10 +1,48 @@
-// Clean up your inbox: who emails you most (newsletters first), with Unsubscribe, Archive all and Move to a folder.
+// Clean up your inbox, one sender at a time: swipe left to unsubscribe and clear their emails,
+// swipe right to keep them. Newsletters and the noisiest senders come first.
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useToast } from '../toast';
 import { connectOutlook, listSenders, tidySender, unsubscribeSender, useMailStatus, type Sender } from '../outlook';
 
-const SIGN_IN = 'Sign in to that inbox again to allow tidying (⋯ menu, Sign in).';
+const KEPT = 'ld:cleanup-kept';
+const readKept = (): string[] => { try { return JSON.parse(localStorage.getItem(KEPT) ?? '[]'); } catch { return []; } };
+const key = (s: Sender) => s.account + '|' + s.address;
+
+function Card({ s, top, many, onSwipe }: { s: Sender; top: boolean; many: boolean; onSwipe: (dir: 'left' | 'right') => void }) {
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-200, 200], [-14, 14]);
+  const clear = useTransform(x, [-120, -30], [1, 0]);
+  const keep = useTransform(x, [30, 120], [0, 1]);
+  const fly = (dir: 'left' | 'right') => { animate(x, dir === 'left' ? -500 : 500, { duration: 0.3, ease: [0.4, 0, 0.2, 1] }); setTimeout(() => onSwipe(dir), 220); };
+  return (
+    <motion.div
+      className="swipe-card"
+      style={{ x, rotate, zIndex: top ? 2 : 1 }}
+      initial={{ scale: top ? 1 : 0.95, y: top ? 0 : 10, opacity: 0 }}
+      animate={{ scale: top ? 1 : 0.95, y: top ? 0 : 10, opacity: 1 }}
+      drag={top ? 'x' : false}
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.9}
+      onDragEnd={(_, i) => { if (i.offset.x < -110 || i.velocity.x < -600) fly('left'); else if (i.offset.x > 110 || i.velocity.x > 600) fly('right'); }}
+    >
+      <motion.span className="swipe-tag clear" style={{ opacity: clear }}>Unsubscribe</motion.span>
+      <motion.span className="swipe-tag keep" style={{ opacity: keep }}>Keep</motion.span>
+      <div className="swipe-initial" aria-hidden="true">{(s.name.trim()[0] ?? '?').toUpperCase()}</div>
+      <b className="swipe-name">{s.name}</b>
+      <small className="swipe-addr">{s.address}</small>
+      <div className="swipe-count"><strong>{s.count}</strong> email{s.count === 1 ? '' : 's'} in 30 days{s.unread ? ` · ${s.unread} unread` : ''}</div>
+      {s.subject && <p className="swipe-subject">“{s.subject}”</p>}
+      {many && <small className="swipe-acct">to {s.account}</small>}
+      {top && (
+        <div className="swipe-btns">
+          <button type="button" className="swipe-btn no" aria-label={`Unsubscribe from ${s.name} and clear their emails`} onClick={() => fly('left')}>✕</button>
+          <button type="button" className="swipe-btn yes" aria-label={`Keep ${s.name}`} onClick={() => fly('right')}>♥</button>
+        </div>
+      )}
+    </motion.div>
+  );
+}
 
 export default function InboxCleanup() {
   const mail = useMailStatus();
@@ -12,73 +50,62 @@ export default function InboxCleanup() {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<Sender[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
   const [needSignIn, setNeedSignIn] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState<{ name: string; url: string }[]>([]);
   const many = (mail.accounts?.length ?? 0) > 1;
   if (!mail.connected) return null;
 
   const load = async () => {
     setLoading(true);
-    try { const r = await listSenders(); setList(r.senders); setNeedSignIn(r.reconnect); }
-    catch (e) { toast({ message: (e as Error).message }); }
+    try {
+      const r = await listSenders();
+      const kept = new Set(readKept());
+      setList(r.senders.filter((s) => !kept.has(key(s))));
+      setNeedSignIn(r.reconnect);
+    } catch (e) { toast({ message: (e as Error).message }); }
     setLoading(false);
   };
-  const key = (s: Sender) => s.account + '|' + s.address;
-  const drop = (s: Sender) => setList((l) => (l ?? []).filter((x) => key(x) !== key(s)));
-  const run = async (s: Sender, what: 'unsub' | 'archive' | 'folder') => {
-    let folder: string | undefined;
-    if (what === 'folder') { folder = prompt(`Move every email from ${s.name} into which folder?`, 'Newsletters')?.trim(); if (!folder) return; }
-    setBusy(key(s) + what);
-    try {
-      if (what === 'unsub') {
-        const r = await unsubscribeSender(s);
-        if (r.reconnect) toast({ message: SIGN_IN });
-        else if (r.done) { toast({ message: `Unsubscribed from ${s.name}` }); }
-        else if (r.open) { window.open(r.open, '_blank', 'noopener'); toast({ message: `Opened ${s.name}'s unsubscribe page` }); }
-        else toast({ message: `${s.name} has no unsubscribe link. Try Archive all instead.` });
-      } else {
-        const r = await tidySender(s, folder);
-        if (r.reconnect) toast({ message: SIGN_IN });
-        else { toast({ message: `${r.moved ?? 0} email${r.moved === 1 ? '' : 's'} from ${s.name} moved to ${folder ?? 'Archive'}` }); drop(s); }
-      }
-    } catch (e) { toast({ message: (e as Error).message }); }
-    setBusy(null);
+
+  const swipe = (s: Sender, dir: 'left' | 'right') => {
+    setList((l) => (l ?? []).filter((x) => key(x) !== key(s)));
+    if (dir === 'right') { try { localStorage.setItem(KEPT, JSON.stringify([...readKept(), key(s)].slice(-500))); } catch { /* private mode */ } return; }
+    void (async () => {
+      try {
+        const [u, t] = await Promise.all([unsubscribeSender(s), tidySender(s)]);
+        if (u.reconnect || t.reconnect) { toast({ message: 'Sign in to that inbox again first (⋯ menu, Sign in).' }); return; }
+        if (u.open) setConfirm((c) => [...c, { name: s.name, url: u.open! }]);
+        toast({ message: `${s.name}: ${u.done ? 'unsubscribed' : u.open ? 'tap below to finish unsubscribing' : 'no unsubscribe link'}, ${t.moved ?? 0} cleared` });
+      } catch (e) { toast({ message: (e as Error).message }); }
+    })();
   };
 
+  const deck = (list ?? []).slice(0, 2);
   return (
     <div className="cleanup">
       <button type="button" className="cleanup-head" aria-expanded={open} onClick={() => { const next = !open; setOpen(next); if (next && !list) void load(); }}>
-        <span><b>🧹 Clean up inbox</b><small>Who emails you most, newsletters first. Unsubscribe or clear them in one tap.</small></span>
+        <span><b>🧹 Clean up inbox</b><small>Swipe left to unsubscribe, right to keep.</small></span>
         <i aria-hidden="true">{open ? '−' : '+'}</i>
       </button>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="cleanup-body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
             {needSignIn.length > 0 && (
-              <p className="note cleanup-note">{needSignIn.join(' and ')} need{needSignIn.length === 1 ? 's' : ''} you to sign in again to allow tidying. <button type="button" className="link-btn" onClick={() => connectOutlook().catch((e) => toast({ message: (e as Error).message }))}>Sign in</button></p>
+              <p className="note cleanup-note">Sign in again to {needSignIn.join(' and ')} to allow clearing. <button type="button" className="link-btn" onClick={() => connectOutlook().catch((e) => toast({ message: (e as Error).message }))}>Sign in</button></p>
             )}
             {loading && <p className="note">Looking through the last 30 days…</p>}
-            {!loading && list && !list.length && !needSignIn.length && <p className="note">Nothing to clear. Your inbox is tidy.</p>}
-            {!loading && list && list.length > 0 && (
-              <ul className="cleanup-list">
-                <AnimatePresence initial={false}>
-                  {list.map((s) => (
-                    <motion.li key={key(s)} layout exit={{ opacity: 0, x: 40, height: 0 }} transition={{ duration: 0.25 }}>
-                      <div className="cleanup-who">
-                        <b>{s.name}</b>
-                        <small>{s.count} email{s.count === 1 ? '' : 's'}{s.unread ? ` · ${s.unread} unread` : ''}{s.bulk ? ' · newsletter' : ''}{many ? ` · ${s.account}` : ''}</small>
-                      </div>
-                      <div className="cleanup-acts">
-                        <button type="button" className="btn small" disabled={!!busy} onClick={() => run(s, 'unsub')}>{busy === key(s) + 'unsub' ? '…' : 'Unsubscribe'}</button>
-                        <button type="button" className="btn small" disabled={!!busy} onClick={() => run(s, 'archive')}>{busy === key(s) + 'archive' ? '…' : 'Archive all'}</button>
-                        <button type="button" className="btn small ghost" aria-label={`Move ${s.name}'s emails to a folder`} disabled={!!busy} onClick={() => run(s, 'folder')}>{busy === key(s) + 'folder' ? '…' : 'Move…'}</button>
-                      </div>
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-              </ul>
+            {!loading && list && (
+              <div className="swipe-deck">
+                {deck.length ? deck.slice().reverse().map((s) => <Card key={key(s)} s={s} top={s === deck[0]} many={many} onSwipe={(d) => swipe(s, d)} />)
+                  : <div className="swipe-done"><b>All done ✨</b><small>No more senders to sort.</small></div>}
+              </div>
             )}
-            {!loading && list && <button type="button" className="link-btn" onClick={load}>Refresh list</button>}
+            {!loading && list && list.length > 0 && <small className="swipe-left">{list.length} to go</small>}
+            {confirm.length > 0 && (
+              <div className="swipe-confirm">
+                <small>Finish unsubscribing on their page:</small>
+                {confirm.map((c) => <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => setConfirm((x) => x.filter((y) => y.url !== c.url))}>{c.name} →</a>)}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -2632,3 +2632,26 @@ button.climb-next { border: none; background: none; padding: 0; font: inherit; f
 .cleanup-who small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cleanup-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .cleanup-note { margin: 0; }
+/* Swipe to clean up */
+.swipe-deck { position: relative; height: 300px; margin-top: 4px; }
+.swipe-card { position: absolute; inset: 0; background: #fff; border-radius: 22px; box-shadow: 0 10px 28px rgba(28, 28, 28, 0.12); padding: 22px 20px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; cursor: grab; touch-action: pan-y; user-select: none; }
+.swipe-card:active { cursor: grabbing; }
+.swipe-initial { width: 56px; height: 56px; border-radius: 50%; background: #E4F35A; color: #1C1C1C; font-weight: 800; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.swipe-name { font-size: 1.15rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swipe-addr, .swipe-acct { color: var(--muted); font-size: 0.78rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swipe-count { font-size: 0.9rem; margin-top: 4px; }
+.swipe-count strong { font-size: 1.3rem; }
+.swipe-subject { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.swipe-btns { margin-top: auto; display: flex; gap: 28px; }
+.swipe-btn { width: 54px; height: 54px; border-radius: 50%; border: 0; font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(28, 28, 28, 0.14); }
+.swipe-btn.no { background: #fff; color: #D9534F; box-shadow: 0 0 0 1.5px rgba(217, 83, 79, 0.35), 0 6px 16px rgba(28, 28, 28, 0.1); }
+.swipe-btn.yes { background: #1C1C1C; color: #E4F35A; }
+.swipe-btn:active { transform: scale(0.92); }
+.swipe-tag { position: absolute; top: 18px; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; border: 2.5px solid; pointer-events: none; }
+.swipe-tag.clear { right: 16px; color: #D9534F; transform: rotate(10deg); }
+.swipe-tag.keep { left: 16px; color: #2E8B57; transform: rotate(-10deg); }
+.swipe-done { position: absolute; inset: 0; border-radius: 22px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.swipe-done small, .swipe-left { color: var(--muted); }
+.swipe-left { text-align: center; font-size: 0.8rem; }
+.swipe-confirm { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.swipe-confirm a { color: inherit; font-weight: 600; }
