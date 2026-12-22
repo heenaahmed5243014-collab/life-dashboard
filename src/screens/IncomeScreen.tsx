@@ -1,6 +1,6 @@
 // Income: what you've earned this week and month (before tax, and an estimate of take-home),
 // your daily rate and work days, and a log of payslips.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { addDays, daysLabel, shortDate, today, weekday, type Day } from '../dates';
 import Nav from '../components/Nav';
@@ -15,6 +15,27 @@ import MoneyCard from '../components/MoneyCard';
 import MonthReview from '../components/MonthReview';
 import { LockIcon, lockFinance, usePin } from '../pin';
 import { billsDue, payPeriod, spendingMoney } from '../bills';
+
+/** A section folded to one line; tap to open. Remembered on this phone. */
+function Fold({ id, title, summary, children }: { id: string; title: string; summary?: string; children: ReactNode }) {
+  const key = 'ld:money-fold:' + id;
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
+  const toggle = () => {
+    const v = !open;
+    setOpen(v);
+    try { localStorage.setItem(key, v ? '1' : '0'); } catch { /* ignore */ }
+  };
+  return (
+    <section className={open ? 'money-fold open' : 'money-fold'}>
+      <button type="button" className="mf-head" aria-expanded={open} onClick={toggle}>
+        <span className="mf-title">{title}</span>
+        {summary && <span className="mf-sum">{summary}</span>}
+        <span className="mf-chev" aria-hidden="true">›</span>
+      </button>
+      {open && <div className="mf-body">{children}</div>}
+    </section>
+  );
+}
 
 const money = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const roundMoney = (n: number) => '£' + Math.round(n).toLocaleString('en-GB');
@@ -113,29 +134,49 @@ export default function IncomeScreen() {
       <main className="page income-page">
         <header className="page-head greet-head">
           <img src="/img/wallet.png" alt="" className="greet-pic" />
-          <span className="greet-text"><span className="greet-small">Money</span><h1 className="h1">Budget</h1></span>
+          <span className="greet-text"><span className="greet-small">Your money</span><h1 className="h1">Money</h1></span>
           {pin.enabled && <button type="button" className="icon-btn lock-btn" onClick={lockFinance} aria-label="Lock money"><LockIcon /></button>}
         </header>
 
-        <BudgetSection />
-
-        {store.budgetReady !== false && <MonthReview />}
-
         <MoneyCard />
 
-        {spend && (
-          <section className="card hero">
-            <div className="between"><span className="eyebrow">Spending money until payday</span><span className="count">{spend.daysToPayday} days</span></div>
-            <div className="big-money">{roundMoney(Math.max(0, spend.perWeek))} <span className="note">a week</span></div>
-            <p className="note">
-              {roundMoney(spend.left)} for this pay month: {spend.payIsEstimate ? '≈ ' : ''}{roundMoney(spend.pay)} pay − {roundMoney(spend.billsTotal)} bills − {roundMoney(spend.travelTotal)} travel.
-              {' '}Payday {shortDate(period.next)}.
-            </p>
-            {spend.left < 0 && <p className="note warn-text">Bills and travel are more than this month’s pay. Worth a look.</p>}
-          </section>
+        {(spend || upcoming.length > 0) && (
+          <div className="money-tiles">
+            {spend && (
+              <div className="m-tile">
+                <span className="g-label">Spend until payday</span>
+                <span className="g-num">{roundMoney(Math.max(0, spend.perWeek))}<small> a week</small></span>
+                <span className="g-sub">Payday {shortDate(period.next)}</span>
+              </div>
+            )}
+            <div className="m-tile">
+              <span className="g-label">Due before payday</span>
+              <span className="g-num">{roundMoney(upcoming.reduce((s, x) => s + x.bill.amount, 0))}</span>
+              <span className="g-sub">{upcoming.length ? `${upcoming.length} bill${upcoming.length === 1 ? '' : 's'}` : 'Nothing due'}</span>
+            </div>
+          </div>
         )}
 
-        {upcoming.length > 0 && (
+        <h2 className="h2 money-more">More</h2>
+
+        <Fold id="budget" title="Budget" summary={MONTHS[Number(now.slice(5, 7)) - 1]}>
+          <BudgetSection />
+          {store.budgetReady !== false && <MonthReview />}
+                  {spend && (
+            <section className="card hero">
+              <div className="between"><span className="eyebrow">Spending money until payday</span><span className="count">{spend.daysToPayday} days</span></div>
+              <div className="big-money">{roundMoney(Math.max(0, spend.perWeek))} <span className="note">a week</span></div>
+              <p className="note">
+                {roundMoney(spend.left)} for this pay month: {spend.payIsEstimate ? '≈ ' : ''}{roundMoney(spend.pay)} pay − {roundMoney(spend.billsTotal)} bills − {roundMoney(spend.travelTotal)} travel.
+                {' '}Payday {shortDate(period.next)}.
+              </p>
+              {spend.left < 0 && <p className="note warn-text">Bills and travel are more than this month’s pay. Worth a look.</p>}
+            </section>
+          )}
+        </Fold>
+
+        <Fold id="bills" title="Bills" summary={upcoming.length ? `${upcoming.length} before payday` : undefined}>
+                  {upcoming.length > 0 && (
           <section className="card">
             <div className="between"><span className="eyebrow">Coming out before payday</span><span className="count">{money(upcoming.reduce((s, x) => s + x.bill.amount, 0))}</span></div>
             <ul className="due-list">
@@ -150,21 +191,29 @@ export default function IncomeScreen() {
             {upcoming.length > 8 && <p className="note">+{upcoming.length - 8} more</p>}
           </section>
         )}
+          <BillsSection />
+        </Fold>
 
+        {store.healthReady !== false && (
+          <Fold id="savings" title="Savings goals">
+            <SavingsGoals />
+            <NoSpendCard />
+          </Fold>
+        )}
+
+        <Fold id="earnings" title="Earnings" summary={r ? `${money(r * monthSoFar)} this month` : undefined}>
         <section className="card">
           <div className="between"><span className="eyebrow">Earned this week</span><span className="count">{weekSoFar} of {weekAll} days</span></div>
           <div className="big-money">{money(r * weekSoFar)}</div>
           <p className="note">of {money(r * weekAll)} this week{net(weekAll)}</p>
           <div className="progress"><div className="bar"><i style={{ width: `${weekAll ? (weekSoFar / weekAll) * 100 : 0}%` }} /></div></div>
         </section>
-
         <section className="card">
           <div className="between"><span className="eyebrow">{MONTHS[Number(now.slice(5, 7)) - 1]}</span><span className="count">{monthSoFar} of {monthAll} days</span></div>
           <div className="mid-money">{money(r * monthSoFar)} <span className="note">so far</span></div>
           <p className="note">{money(r * monthAll)} expected this month{net(monthAll)}</p>
           <div className="progress"><div className="bar"><i style={{ width: `${monthAll ? (monthSoFar / monthAll) * 100 : 0}%` }} /></div></div>
         </section>
-
         <section className="card">
           <div className="between"><span className="eyebrow">Your pay</span>{!editing && <button type="button" className="link-btn" onClick={startEdit}>Edit</button>}</div>
           {editing ? (
@@ -198,14 +247,10 @@ export default function IncomeScreen() {
           )}
         </section>
 
-        <PassiveIncome />
+          <PassiveIncome />
+        </Fold>
 
-        {store.healthReady !== false && <NoSpendCard />}
-
-        <BillsSection />
-
-        {store.healthReady !== false && <SavingsGoals />}
-
+        <Fold id="payslips" title="Payslips" summary={payslips.length ? String(payslips.length) : undefined}>
         <section className="section">
           <div className="between"><h2 className="h2">Payslips</h2><span className="count">{payslips.length}</span></div>
           {payslips.map((p) => (
@@ -233,6 +278,7 @@ export default function IncomeScreen() {
           )}
           <p className="note">Just the totals. Keep the payslip itself somewhere safe; it has your NI number on it.</p>
         </section>
+        </Fold>
       </main>
       <Nav current="income" />
     </>

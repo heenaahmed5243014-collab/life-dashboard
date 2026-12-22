@@ -6,6 +6,7 @@ import { addDays, daysBetween, dueLabel, hhmm, shortDate, today } from '../dates
 import type { Task } from '../types';
 import ItemRow from '../components/ItemRow';
 import Nav from '../components/Nav';
+import PlanTabs from '../components/PlanTabs';
 import { openQuickAdd } from '../components/QuickAdd';
 import { Plus, Search } from '../icons';
 
@@ -75,8 +76,8 @@ export default function TasksScreen() {
   return (
     <>
       <main className="page page-tasks">
+        <PlanTabs current="tasks" />
         <header className="page-head pad">
-          <h1 className="h1">The big list</h1>
           <p className="sub">Everything in one place. Tap the box to tick it off, or tap the words to change it.</p>
         </header>
 
@@ -154,7 +155,7 @@ export default function TasksScreen() {
       >
         <Plus />
       </button>
-      <Nav current="tasks" />
+      <Nav current="plan" />
     </>
   );
 }

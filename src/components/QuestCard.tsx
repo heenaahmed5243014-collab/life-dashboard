@@ -36,7 +36,7 @@ export default function QuestCard({ world }: { world: Omit<QuestWorld, 'tickCoun
     } else if (q.type === 'client') {
       const c = store.clients.find((x) => x.id === q.id);
       if (c) { store.updateClient(c.id, { checklist: { ...c.checklist, [q.key!]: true } }); toast({ message: `${q.emoji} Quest done`, undo: () => store.updateClient(c.id, { checklist: { ...c.checklist, [q.key!]: false } }) }); }
-    } else if (q.type === 'post') go('/content');
+    } else if (q.type === 'post') go('/content/calendar');
     else if (q.type === 'steps') go('/routines');
   };
 

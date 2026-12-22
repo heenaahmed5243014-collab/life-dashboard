@@ -43,7 +43,7 @@ export default function OnboardCard() {
         ))}
       </ul>
       {clients.length > 0 && (
-        <button type="button" className="ob-week" onClick={() => go('/content')}>
+        <button type="button" className="ob-week" onClick={() => go('/content/calendar')}>
           <span><b>{week.length}</b> post{week.length === 1 ? '' : 's'} this week</span>
           {noPic > 0 && <span className="tag t-amber">{noPic} need a picture</span>}
           {unapproved > 0 && <span className="tag">{unapproved} to approve</span>}

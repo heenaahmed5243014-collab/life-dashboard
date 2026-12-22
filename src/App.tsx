@@ -4,7 +4,7 @@ import { ToastProvider } from './toast';
 import { StoreProvider, useStore } from './store';
 import { AuthGate } from './auth';
 import { demoBackend, isConfigured, isDemo, supabase, supabaseBackend } from './backend';
-import TodayScreen from './screens/TodayScreen';
+import TodayScreen, { PlanDayScreen } from './screens/TodayScreen';
 import TasksScreen from './screens/TasksScreen';
 import ItemScreen from './screens/ItemScreen';
 const RoutineScreen = lazy(() => import('./screens/RoutineScreen'));
@@ -86,6 +86,7 @@ function Page() {
   switch (route.name) {
     case 'today': return <TodayScreen />;
     case 'tasks': return <TasksScreen />;
+    case 'plan': return <PlanDayScreen />;
     case 'account': return <AccountScreen />;
     case 'routines': return <RoutinesScreen />;
     case 'areas': return <AreasScreen key={route.tab ?? ''} tab={work.active ? undefined : route.tab} />;

@@ -9,6 +9,7 @@ import ChunkTicks from '../components/ChunkTicks';
 import { daysLabel, longDate, today, WEEKDAY_LETTER } from '../dates';
 import { go } from '../router';
 import Nav from '../components/Nav';
+import PlanTabs from '../components/PlanTabs';
 import { openQuickAdd } from '../components/QuickAdd';
 import { Check, Plus } from '../icons';
 
@@ -20,8 +21,8 @@ export default function RoutinesScreen() {
   return (
     <>
       <main className="page routines-page">
+        <PlanTabs current="routines" />
         <header className="page-head">
-          <h1 className="h1">Routines</h1>
           <p className="muted lead">Streaks only count the days a routine is due. A missed day just starts a new run.</p>
         </header>
 
@@ -98,7 +99,7 @@ export default function RoutinesScreen() {
       <button type="button" className="fab" aria-label="Add a routine" onClick={() => openQuickAdd({ kind: 'routine' })}>
         <Plus />
       </button>
-      <Nav current="routines" />
+      <Nav current="plan" />
     </>
   );
 }

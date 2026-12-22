@@ -4,6 +4,7 @@ import { areaPic, isReturn } from '../areas';
 import { go } from '../router';
 import { whenText } from '../components/ItemRow';
 import Nav from '../components/Nav';
+import PlanTabs from '../components/PlanTabs';
 import { openQuickAdd } from '../components/QuickAdd';
 import { Chevron, Plus } from '../icons';
 import { byDue } from '../today';
@@ -24,8 +25,8 @@ export default function AreasScreen({ tab }: { tab?: 'returns' }) {
   return (
     <>
       <main className="page">
+        <PlanTabs current="areas" />
         <header className="page-head">
-          <h1 className="h1">Areas</h1>
           <p className="muted lead">{tab === 'returns' ? 'Everything going back, in one place.' : 'Tap an area to see what’s in it.'}</p>
         </header>
 
@@ -67,7 +68,7 @@ export default function AreasScreen({ tab }: { tab?: 'returns' }) {
         )}
       </main>
       {tab !== 'returns' && <button type="button" className="fab" aria-label="Add something" onClick={() => openQuickAdd()}><Plus /></button>}
-      <Nav current="areas" />
+      <Nav current="plan" />
     </>
   );
 }

@@ -42,6 +42,8 @@ import { DeckItem } from '../components/DeckDrag';
 import { ModeSwitch, setSleep, useSleep } from '../sleepmode';
 import { useLayoutPref } from '../layout';
 import { resetDoneToday } from './ResetScreen';
+import PlanTabs from '../components/PlanTabs';
+import { cycleInfo } from '../cycle';
 
 /** Brain Planner style day pills: Gym morning, Quiet moment, Fun night tonight. */
 function dayPill(title: string): { text: string; cls: string } {
@@ -99,22 +101,10 @@ function slipping(tasks: Task[], now: Day): { task: Task; why: string }[] {
 export default function TodayScreen() {
   const store = useStore();
   const now = today();
-  const [day, setDayState] = useState(() => readDay(now));
-  const setDay = (d: Day) => {
-    setDayState(d);
-    try { sessionStorage.setItem(DAY_KEY, d); } catch { /* ignore */ }
-  };
-  const isToday = day === now;
+  const day = now;
   const sleeping = useSleep();
-  // The strip shows the next month; a day picked further away gets its own month-long strip.
-  const stripStart = day >= addDays(now, -BACK) && day <= addDays(now, RANGE - 1) ? addDays(now, -BACK) : addDays(day, -weekday(day));
-  const week = Array.from({ length: RANGE + BACK }, (_, i) => addDays(stripStart, i));
   const plan = buildDay(store.tasks, store.routines, store.ticks, day);
   const hour = new Date().getHours();
-
-  const title = isToday
-    ? `${hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'}, ${NAME}`
-    : day === addDays(now, 1) ? 'Tomorrow' : longDate(day).split(' ')[0];
   const special = plan.routines.filter((r) => PILL_ORDER.some((re) => re.test(r.routine.title)))
     .sort((a, b) => PILL_ORDER.findIndex((re) => re.test(a.routine.title)) - PILL_ORDER.findIndex((re) => re.test(b.routine.title)));
   const pills = special.map((r) => {
@@ -128,58 +118,137 @@ export default function TodayScreen() {
       <main className="page planner-page">
         <header className="page-head">
           <div className="page-head-row">
-            {isToday ? (
-              <span className="greet">
-                <img src="/img/focus.png" alt="" className="greet-avatar" />
-                <span className="greet-text">
-                  <span className="greet-small">Good {hour < 12 ? 'morning ☀️' : hour < 18 ? 'afternoon 🌤️' : 'evening 🌙'}</span>
-                  <h1 className="h1 greet-name">{NAME}</h1>
-                </span>
+            <span className="greet">
+              <img src="/img/focus.png" alt="" className="greet-avatar" />
+              <span className="greet-text">
+                <span className="greet-small">Good {hour < 12 ? 'morning ☀️' : hour < 18 ? 'afternoon 🌤️' : 'evening 🌙'}</span>
+                <h1 className="h1 greet-name">{NAME}</h1>
               </span>
-            ) : <h1 className="h1">{title}</h1>}
+            </span>
             <span className="head-btns">
               <button type="button" className="icon-btn debrief-btn" aria-label="Open today’s debrief" title="Debrief" onClick={openDebrief}>☀️</button>
               <button type="button" className="icon-btn" aria-label="Account" onClick={() => go('/account')}><Person /></button>
             </span>
           </div>
           <div className="sub-row"><p className="sub">{longDate(day)}</p><ModeSwitch /></div>
-          <div className="pills">
-            {pills.length ? pills.map((p, i) => <span key={p.text + i} className={`pill ${p.cls}`}>{p.text}</span>) : <span className="pill">Easy day</span>}
-          </div>
+          {pills.length > 0 && <div className="pills">{pills.map((p, i) => <span key={p.text + i} className={`pill ${p.cls}`}>{p.text}</span>)}</div>}
         </header>
 
-        {sleeping && isToday ? <SleepScreen /> : <DayStrip days={week} selected={day} now={now} onPick={setDay} />}
-
-        {sleeping && isToday ? null : isToday ? <div className="today-body"><TodayBody /></div> : (
-          <>
-            {plan.anytime.length > 0 && (
-              <section className="section">
-                <div className="between"><h2 className="h2">Any time this day</h2><span className="count">{plan.anytime.length}</span></div>
-                <div className="list">{plan.anytime.map((t) => <ItemRow key={t.id} task={t} />)}</div>
-              </section>
-            )}
-            {day < now && <DayLog day={day} />}
-            <PlanSection day={day} isToday={false} items={plan.timed} tray={plan.anytime} />
-            {plan.routines.length > 0 && (
-              <section className="section">
-                <div className="between"><h2 className="h2">Routine</h2><span className="count">{plan.routines.length}</span></div>
-                <ul className="check-list">
-                  {plan.routines.map(({ routine }) => (
-                    <li key={routine.id} className="check-row static">
-                      <span className="row-title">{routine.title}</span>
-                      <span className="meta"><span className="tag t-violet">{TIME_LABEL[routine.time_of_day]}</span></span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
-        )}
+        {sleeping ? <SleepScreen /> : <div className="today-body"><TodayBody /></div>}
       </main>
 
-      <button type="button" className="fab" aria-label="Add something" onClick={() => openQuickAdd(isToday ? {} : { date: day })}><Plus /></button>
+      <button type="button" className="fab" aria-label="Add something" onClick={() => openQuickAdd()}><Plus /></button>
       <Nav current="today" />
     </>
+  );
+}
+
+/** Plan → Day: pick any day on the strip and see its hours, plus what's coming up, the inbox,
+ *  what's slipping and the daily quests (all moved here from Today). */
+export function PlanDayScreen() {
+  const store = useStore();
+  const work = useWorkMode();
+  const now = today();
+  const [day, setDayState] = useState(() => readDay(now));
+  const setDay = (d: Day) => {
+    setDayState(d);
+    try { sessionStorage.setItem(DAY_KEY, d); } catch { /* ignore */ }
+  };
+  const isToday = day === now;
+  const stripStart = day >= addDays(now, -BACK) && day <= addDays(now, RANGE - 1) ? addDays(now, -BACK) : addDays(day, -weekday(day));
+  const week = Array.from({ length: RANGE + BACK }, (_, i) => addDays(stripStart, i));
+  const plan = buildDay(store.tasks, store.routines, store.ticks, day);
+  const data = buildToday(store.tasks, store.routines, store.ticks, store.inbox.id, now);
+  const tray = isToday ? [...data.top, ...data.also].filter((t) => !t.due_time && t.kind !== 'project') : plan.anytime;
+
+  return (
+    <>
+      <main className="page planner-page">
+        <PlanTabs current="day" />
+        <DayStrip days={week} selected={day} now={now} onPick={setDay} />
+        {!isToday && plan.anytime.length > 0 && (
+          <section className="section">
+            <div className="between"><h2 className="h2">Any time this day</h2><span className="count">{plan.anytime.length}</span></div>
+            <div className="list">{plan.anytime.map((t) => <ItemRow key={t.id} task={t} />)}</div>
+          </section>
+        )}
+        {day < now && <DayLog day={day} />}
+        <PlanSection day={day} isToday={isToday} items={plan.timed} tray={tray} />
+        {isToday ? (
+          <>
+            {data.soon.length > 0 && <ListSection title="Next 3 days" tasks={data.soon} />}
+            {data.inbox.length > 0 && <ListSection title="Inbox · needs an area" tasks={data.inbox} />}
+            <SlipCard />
+            <div className="card"><span className="eyebrow">Short on time?</span><QuickWin /></div>
+            <QuestCard world={{ now, tasks: store.tasks, top: data.top, todos: data.also, routines: data.routines, steps: store.steps, allRoutines: store.routines, clients: store.clients, posts: store.posts, work: work.active }} />
+          </>
+        ) : plan.routines.length > 0 && (
+          <section className="section">
+            <div className="between"><h2 className="h2">Routine</h2><span className="count">{plan.routines.length}</span></div>
+            <ul className="check-list">
+              {plan.routines.map(({ routine }) => (
+                <li key={routine.id} className="check-row static">
+                  <span className="row-title">{routine.title}</span>
+                  <span className="meta"><span className="tag t-violet">{TIME_LABEL[routine.time_of_day]}</span></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+      <button type="button" className="fab" aria-label="Add something" onClick={() => openQuickAdd(isToday ? {} : { date: day })}><Plus /></button>
+      <Nav current="plan" />
+    </>
+  );
+}
+
+/** Tasks carried over 3+ days, untouched for 2+ weeks, overdue refunds and due follow-ups. */
+function SlipCard() {
+  const store = useStore();
+  const toast = useToast();
+  const mask = useMoneyMask();
+  const now = today();
+  const slip = slipping(store.tasks, now);
+  const follows = dueFollowUps(store.leads, now);
+  if (slip.length + follows.length === 0) return null;
+  const snooze = (t: Task) => {
+    const before = { due: t.due };
+    store.updateTask(t.id, { due: addDays(now, 3) });
+    toast({ message: `Snoozed to ${dueLabel(addDays(now, 3), now)}. No guilt.`, undo: () => store.updateTask(t.id, before) });
+  };
+  return (
+    <div className="card slip">
+      <div className="between"><span className="eyebrow">Slipping · {slip.length + follows.length}</span></div>
+      <p className="note">These have sat too long. Do one, or snooze it for 3 days, guilt-free.</p>
+      <ul className="check-list in-card">
+        {slip.slice(0, 6).map(({ task, why }) => (
+          <li key={task.id} className="check-row">
+            <button type="button" className="row-body" onClick={() => go(`/item/${task.id}`)}>
+              <span className="row-title">{mask(task.title)}</span>
+              <span className="meta"><span className="tag t-amber">{mask(why)}</span></span>
+            </button>
+            <button type="button" className="btn small" onClick={() => snooze(task)}>Snooze</button>
+          </li>
+        ))}
+      </ul>
+      {follows.length > 0 && (
+        <ul className="check-list in-card">
+          {follows.map((l) => (
+            <li key={l.id} className="check-row">
+              <button type="button" className="row-body" onClick={() => go(`/area/${l.domain_id}/outreach`)}>
+                <span className="row-title">Follow up: {l.name}</span>
+                <span className="meta"><span className="tag t-amber">{l.follow_up! < now ? `Follow-up was due ${shortDate(l.follow_up!)}` : 'Follow-up due today'}</span></span>
+              </button>
+              <button type="button" className="btn small" onClick={() => {
+                store.updateLead(l.id, { follow_up: addDays(now, 3) });
+                toast({ message: 'Snoozed for 3 days. No guilt.', undo: () => store.updateLead(l.id, { follow_up: l.follow_up }) });
+              }}>Snooze</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {slip.length > 6 && <p className="note">+{slip.length - 6} more</p>}
+    </div>
   );
 }
 
@@ -377,11 +446,6 @@ function TodayBody() {
   const next = queue.length ? queue[skip % queue.length] : null;
   const evening = new Date().getHours() >= 18;
 
-  const snooze = (t: Task) => {
-    const before = { due: t.due };
-    store.updateTask(t.id, { due: addDays(now, 3) });
-    toast({ message: `Snoozed to ${dueLabel(addDays(now, 3), now)}. No guilt.`, undo: () => store.updateTask(t.id, before) });
-  };
   const doneNext = (t: Task) => {
     store.updateTask(t.id, { status: 'done', closed_at: new Date().toISOString(), starred: false });
     if (!t.repeat) toast({ message: cheer(), undo: () => store.updateTask(t.id, { status: 'open', closed_at: null }) });
@@ -477,7 +541,56 @@ function TodayBody() {
     );
   }
 
+  const todayList = [...data.top, ...data.also].filter((t) => t.id !== next?.id);
+  const replies = store.emails.filter((e) => e.kind === 'reply' && e.status !== 'done');
+  const cyc = cycleInfo(store.periods.map((p) => p.day), now);
   const cards: Record<CardId, ReactNode> = {
+    today: (
+      <section className="section">
+        <div className="between"><h2 className="h2">Today</h2>{todayList.length > 0 && <span className="count">{todayList.length} left</span>}</div>
+        {todayList.length > 0
+          ? <div className="list">{todayList.slice(0, 6).map((t) => <ItemRow key={t.id} task={t} />)}</div>
+          : <p className="muted small empty-line">{next ? 'Just the one above. Nice.' : 'Nothing else due today.'}</p>}
+        {(todayList.length > 6 || (data.top.length < 3 && pickable.length > 0)) && <div className="row">
+          {todayList.length > 6 && <button type="button" className="btn small" onClick={() => go('/tasks')}>See all {todayList.length}</button>}
+          {data.top.length < 3 && pickable.length > 0 && <button type="button" className="btn small" onClick={pickForMe}>Pick my Top 3</button>}
+        </div>}
+        <form className="add-sub todo-add" onSubmit={(e) => { e.preventDefault(); addTodo(); }}>
+          <label className="visually-hidden" htmlFor="today-in">Add a to-do for today</label>
+          <input id="today-in" className="step-input" value={todo} placeholder="Add a to-do for today" autoComplete="off" onChange={(e) => setTodo(e.target.value)} />
+          <button type="submit" className="btn primary">Add</button>
+        </form>
+      </section>
+    ),
+    glance: (
+      <section className="section">
+        <h2 className="h2">At a glance</h2>
+        <div className="glance-tiles">
+          <button type="button" className="g-tile" onClick={() => go('/routines')}>
+            <span className="g-label">Routines</span>
+            <span className="g-num">{routinesDone} of {data.routines.length}</span>
+            <span className="g-bar" aria-hidden="true"><i style={{ width: `${data.routines.length ? (routinesDone / data.routines.length) * 100 : 0}%` }} /></span>
+          </button>
+          {!work.active && (
+            <button type="button" className="g-tile" onClick={() => go('/cycle')}>
+              <span className="g-label">Cycle</span>
+              <span className="g-num">{cyc.day === null ? 'Add dates' : cyc.onPeriod ? `Period day ${cyc.day}` : `Day ${cyc.day}`}</span>
+              <span className="g-sub">{cyc.inDays === null || cyc.onPeriod ? 'Tap to open' : cyc.inDays > 0 ? `Next in ~${cyc.inDays} days` : cyc.inDays === 0 ? 'Could start today' : `${-cyc.inDays} days late`}</span>
+            </button>
+          )}
+          <button type="button" className="g-tile" onClick={() => go('/content')}>
+            <span className="g-label">Email</span>
+            <span className="g-num">{replies.length ? `${replies.length} to reply` : 'All replied'}</span>
+            <span className="g-sub">{replies[0] ? mask(replies[0].sender ?? replies[0].subject ?? '') : 'Nothing waiting on you'}</span>
+          </button>
+          <div className="g-tile vacant" aria-label="Steps: Apple Watch coming soon">
+            <span className="g-label">Steps</span>
+            <span className="g-num">—</span>
+            <span className="g-sub">Apple Watch, coming soon</span>
+          </div>
+        </div>
+      </section>
+    ),
     quick: (
       <>
         <div className="glance" aria-label="Today at a glance">
@@ -490,44 +603,7 @@ function TodayBody() {
       </>
     ),
     top,
-    slip: slip.length + follows.length === 0 ? null : (
-      <>
-      {slip.length + follows.length > 0 && (
-        <div className="card slip">
-          <div className="between"><span className="eyebrow">Slipping · {slip.length + follows.length}</span></div>
-          <p className="note">These have sat too long. Do one, or snooze it for 3 days, guilt-free.</p>
-          <ul className="check-list in-card">
-            {slip.slice(0, 6).map(({ task, why }) => (
-              <li key={task.id} className="check-row">
-                <button type="button" className="row-body" onClick={() => go(`/item/${task.id}`)}>
-                  <span className="row-title">{mask(task.title)}</span>
-                  <span className="meta"><span className="tag t-amber">{mask(why)}</span></span>
-                </button>
-                <button type="button" className="btn small" onClick={() => snooze(task)}>Snooze</button>
-              </li>
-            ))}
-          </ul>
-          {follows.length > 0 && (
-            <ul className="check-list in-card">
-              {follows.map((l) => (
-                <li key={l.id} className="check-row">
-                  <button type="button" className="row-body" onClick={() => go(`/area/${l.domain_id}/outreach`)}>
-                    <span className="row-title">Follow up: {l.name}</span>
-                    <span className="meta"><span className="tag t-amber">{l.follow_up! < now ? `Follow-up was due ${shortDate(l.follow_up!)}` : 'Follow-up due today'}</span></span>
-                  </button>
-                  <button type="button" className="btn small" onClick={() => {
-                    store.updateLead(l.id, { follow_up: addDays(now, 3) });
-                    toast({ message: 'Snoozed for 3 days. No guilt.', undo: () => store.updateLead(l.id, { follow_up: l.follow_up }) });
-                  }}>Snooze</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {slip.length > 6 && <p className="note">+{slip.length - 6} more</p>}
-        </div>
-      )}
-      </>
-    ),
+    slip: <SlipCard />,
     routines: data.routines.length === 0 ? null : (
       <>
       {data.routines.length > 0 && (

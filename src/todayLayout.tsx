@@ -2,9 +2,12 @@
 // Remembered on this phone. The debrief and evening reset stay at the top when they're due.
 import { useEffect, useState, type ReactNode } from 'react';
 
-export type CardId = 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight' | 'cycle';
+export type CardId = 'today' | 'glance' | 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight' | 'cycle';
 
 export const CARDS: { id: CardId; emoji: string; label: string }[] = [
+  { id: 'next', emoji: '👉', label: 'Do this next' },
+  { id: 'today', emoji: '✅', label: 'Today (Top 3 and to-dos)' },
+  { id: 'glance', emoji: '🔢', label: 'At a glance tiles' },
   { id: 'quick', emoji: '⚡', label: 'Quick buttons' },
   { id: 'quest', emoji: '🗺️', label: 'Daily quests' },
   { id: 'top', emoji: '⭐', label: 'Top 3' },
@@ -17,7 +20,6 @@ export const CARDS: { id: CardId; emoji: string; label: string }[] = [
   { id: 'mirror', emoji: '🕊️', label: 'Quiet moment' },
   { id: 'todos', emoji: '✅', label: 'Today’s to-dos' },
   { id: 'plan', emoji: '🗓️', label: 'Plan for the day' },
-  { id: 'next', emoji: '👉', label: 'Do this next' },
   { id: 'soon', emoji: '📬', label: 'Next 3 days & Inbox' },
   { id: 'week', emoji: '📈', label: 'Weekly progress' },
   { id: 'money', emoji: '💷', label: 'Net worth' },
@@ -29,12 +31,15 @@ export const CARDS: { id: CardId; emoji: string; label: string }[] = [
 export interface CardPref { id: CardId; show: boolean; fold: boolean; col?: 'main' | 'rail' }
 
 /** Cards that sit in the right-hand column on desktop unless you move them. */
-export const RAIL_DEFAULT = new Set<CardId>(['next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week', 'cycle']);
+export const RAIL_DEFAULT = new Set<CardId>(['glance', 'next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week', 'cycle']);
 export const colOf = (p: CardPref): 'main' | 'rail' => p.col ?? (RAIL_DEFAULT.has(p.id) ? 'rail' : 'main');
 
-const KEY = 'ld:today-layout';
+// v2: the simpler Today. Only Do this next, Today and the tiles show at first;
+// everything else lives on Plan, Work or Money and can be switched back on here.
+const KEY = 'ld:today-layout-v2';
 const EVENT = 'ld:today-layout';
-const DEFAULT: CardPref[] = CARDS.map((c) => ({ id: c.id, show: true, fold: false }));
+const ON_AT_FIRST = new Set<CardId>(['next', 'today', 'glance']);
+const DEFAULT: CardPref[] = CARDS.map((c) => ({ id: c.id, show: ON_AT_FIRST.has(c.id), fold: false }));
 
 export function readLayout(): CardPref[] {
   try {

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'today' }
   | { name: 'tasks' }
+  | { name: 'plan' }
   | { name: 'routines' }
   | { name: 'areas'; tab?: 'returns' }
   | { name: 'content'; tab?: string }
@@ -21,6 +22,7 @@ export type Route =
 function parse(hash: string): Route {
   const [page, arg, sub] = hash.replace(/^#\/?/, '').split('/');
   if (page === 'tasks') return { name: 'tasks' };
+  if (page === 'plan') return { name: 'plan' };
   if (page === 'account') return { name: 'account' };
   if (page === 'routines') return { name: 'routines' };
   if (page === 'areas') return arg === 'returns' ? { name: 'areas', tab: 'returns' } : { name: 'areas' };

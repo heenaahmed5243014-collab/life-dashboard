@@ -7,14 +7,17 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../store';
 import { go } from '../router';
 import Nav from '../components/Nav';
+import EmailCard from '../components/EmailCard';
+import OnboardCard from '../components/OnboardCard';
+import SmmCard from '../components/SmmCard';
 import { useToast } from '../toast';
 import { addDays, parseDay, shortDate, today, weekday, WEEKDAY_LETTER, type Day } from '../dates';
 import { callAgent } from '../agent';
 import { CLIENT_COLOURS, ONBOARDING, onboardingProgress, shrink } from '../onboarding';
 import type { Client, ContentPost, PostKind, PostStatus } from '../types';
 
-type Tab = 'calendar' | 'feed' | 'clients';
-const TABS: { key: Tab; label: string }[] = [{ key: 'calendar', label: 'Calendar' }, { key: 'feed', label: 'Feed' }, { key: 'clients', label: 'Clients' }];
+type Tab = 'overview' | 'calendar' | 'feed' | 'clients';
+const TABS: { key: Tab; label: string }[] = [{ key: 'overview', label: 'Overview' }, { key: 'calendar', label: 'Calendar' }, { key: 'feed', label: 'Feed' }, { key: 'clients', label: 'Clients' }];
 
 export const KINDS: { key: PostKind; emoji: string; label: string }[] = [
   { key: 'post', emoji: '🖼️', label: 'Post' }, { key: 'carousel', emoji: '🎠', label: 'Carousel' }, { key: 'reel', emoji: '🎬', label: 'Reel' }, { key: 'story', emoji: '⭕', label: 'Story' },
@@ -531,7 +534,7 @@ function Clients({ clients, onFeed }: { clients: Client[]; onFeed: (id: string) 
 export default function ContentScreen({ tab: rawTab }: { tab?: string }) {
   const store = useStore();
   const toast = useToast();
-  const tab: Tab = TABS.some((t) => t.key === rawTab) ? (rawTab as Tab) : 'calendar';
+  const tab: Tab = TABS.some((t) => t.key === rawTab) ? (rawTab as Tab) : 'overview';
   const clients = store.clients.filter((c) => !c.archived);
   const [pick, setPick] = useState<string>(() => { try { return localStorage.getItem(CLIENT_KEY) ?? 'all'; } catch { return 'all'; } });
   const choose = (id: string) => { setPick(id); try { localStorage.setItem(CLIENT_KEY, id); } catch { /* ignore */ } };
@@ -573,7 +576,8 @@ export default function ContentScreen({ tab: rawTab }: { tab?: string }) {
   };
 
   let body: ReactNode;
-  if (tab === 'clients') body = <Clients clients={clients} onFeed={(id) => { choose(id); go('/content/feed', true); }} />;
+  if (tab === 'overview') body = <><EmailCard /><OnboardCard /><SmmCard /></>;
+  else if (tab === 'clients') body = <Clients clients={clients} onFeed={(id) => { choose(id); go('/content/feed', true); }} />;
   else if (tab === 'feed') {
     const c = selected ?? clients[0];
     body = c ? <Feed client={c} posts={store.posts} onOpen={(p) => setEditing(p)} onUpload={(f) => void bulk(f, c)} /> : <EmptyClients />;
@@ -583,8 +587,8 @@ export default function ContentScreen({ tab: rawTab }: { tab?: string }) {
     <>
       <main className="page content-page">
         <header className="page-head">
-          <h1 className="h1">Content</h1>
-          <p className="muted lead">Onboard clients, plan their feed, and keep every post in one calendar.</p>
+          <h1 className="h1">Work</h1>
+          <p className="muted lead">Made in Heaven in one place: email, clients, social media and the content calendar.</p>
         </header>
 
         {store.smmReady === false && (
@@ -592,10 +596,10 @@ export default function ContentScreen({ tab: rawTab }: { tab?: string }) {
         )}
 
         <div className="segmented area-tabs" role="tablist" aria-label="Content view">
-          {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'seg on' : 'seg'} onClick={() => go(t.key === 'calendar' ? '/content' : `/content/${t.key}`, true)}>{t.label}</button>)}
+          {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'seg on' : 'seg'} onClick={() => go(t.key === 'overview' ? '/content' : `/content/${t.key}`, true)}>{t.label}</button>)}
         </div>
 
-        {tab !== 'clients' && clients.length > 0 && (
+        {(tab === 'calendar' || tab === 'feed') && clients.length > 0 && (
           <div className="chip-scroll cp-clients" role="radiogroup" aria-label="Client">
             {tab === 'calendar' && <button type="button" role="radio" aria-checked={!selected} className={!selected ? 'chip on' : 'chip'} onClick={() => choose('all')}>All clients</button>}
             {clients.map((c) => {
@@ -608,13 +612,13 @@ export default function ContentScreen({ tab: rawTab }: { tab?: string }) {
         {uploading > 0 && <p className="note cp-uploading" role="status">Uploading {uploading} picture{uploading === 1 ? '' : 's'}…</p>}
         {body}
       </main>
-      {tab !== 'clients' && clients.length > 0 && (
+      {(tab === 'calendar' || tab === 'feed') && clients.length > 0 && (
         <button type="button" className="fab" aria-label="Add a post" onClick={() => setEditing(blank(addDays(today(), 1)))}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       )}
       {editing && <PostSheet start={editing} clients={clients} onClose={() => setEditing(null)} />}
-      <Nav current="content" />
+      <Nav current="work" />
     </>
   );
 }
