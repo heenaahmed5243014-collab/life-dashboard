@@ -15,12 +15,11 @@ const ICONS: Record<Tab, ReactNode> = {
   work: icon(<><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18" /></>),
   income: icon(<><path d="M16 7.5a3.5 3.5 0 0 0-6.5 1.8V16c0 1-.6 2-1.5 2.5h9" /><path d="M7 12.5h7" /></>),
 };
-// Four tabs. Plan holds the day's hours, all tasks, routines and areas; Work holds clients,
-// email, social media and the content calendar.
+// Three tabs. Plan holds the day's hours, all tasks, routines and areas. The Work page
+// (clients, email, social, content calendar) is off the bar but still opens from Today's Email tile.
 const TABS: { key: Tab; label: string; path: string }[] = [
   { key: 'today', label: 'Today', path: '/' },
   { key: 'plan', label: 'Plan', path: '/plan' },
-  { key: 'work', label: 'Work', path: '/content' },
   { key: 'income', label: 'Money', path: '/income' },
 ];
 
@@ -28,7 +27,8 @@ export default function Nav({ current }: { current: Tab }) {
   const work = useWorkMode();
   const tabs = work.active ? TABS.filter((t) => t.key !== 'income') : TABS;
   const [, mode] = useLayoutPref();
-  const half = Math.floor(tabs.length / 2);
+  // The + always sits in the middle (some screens place their own + exactly over it).
+  const half = Math.ceil(tabs.length / 2);
   const link = (t: (typeof TABS)[number]) => (
     <a
       key={t.key}
