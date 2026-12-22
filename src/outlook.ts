@@ -7,7 +7,8 @@ const EVENT = 'ld:outlook';
 const STATE_KEY = 'ld:outlook-state';
 const LAST_KEY = 'ld:outlook-last';
 const EVERY_MS = 10 * 60 * 1000;
-export interface MailStatus { connected: boolean; email?: string; last_sync?: string | null; reconnect?: boolean; busy?: boolean; problem?: string }
+export interface MailAccount { email: string; last_sync: string | null; reconnect?: boolean }
+export interface MailStatus { connected: boolean; accounts?: MailAccount[]; email?: string; last_sync?: string | null; reconnect?: boolean; busy?: boolean; problem?: string }
 let status: MailStatus = { connected: false };
 const set = (s: MailStatus) => { status = s; dispatchEvent(new Event(EVENT)); };
 const redirect = () => `${location.origin}/`;
@@ -27,9 +28,12 @@ async function call(body: Record<string, unknown>) {
 /** Read whether a mailbox is connected (from your account). */
 export async function loadMailStatus() {
   if (!supabase) return;
-  const { data, error } = await supabase.from('mail_connections').select('email, last_sync').maybeSingle();
+  const { data, error } = await supabase.from('mail_connections').select('email, last_sync').order('created_at');
   if (error) return; // update 19 not run
-  set(data ? { connected: true, email: data.email, last_sync: data.last_sync } : { connected: false });
+  const accounts = (data ?? []) as MailAccount[];
+  set(accounts.length
+    ? { connected: true, accounts, email: accounts.map((a) => a.email).join(' · '), last_sync: accounts.map((a) => a.last_sync ?? '').sort().pop() || null }
+    : { connected: false, accounts: [] });
 }
 
 export async function connectOutlook() {
@@ -61,7 +65,7 @@ export async function finishOutlookIfReturning(onDone: () => void): Promise<bool
 
 /** Check for new mail. `force` ignores the 10-minute gap (the Sync button). */
 export async function syncMail(onChanged: () => void, force = false) {
-  if (!status.connected || status.busy || status.reconnect || !navigator.onLine) return;
+  if (!status.connected || status.busy || !navigator.onLine) return;
   let last = 0;
   try { last = Number(localStorage.getItem(LAST_KEY) ?? 0); } catch { /* ignore */ }
   if (!force && Date.now() - last < EVERY_MS) return;
@@ -75,9 +79,10 @@ export async function syncMail(onChanged: () => void, force = false) {
   } catch (e) { set({ ...status, busy: false, problem: (e as Error).message }); }
 }
 
-export async function disconnectOutlook() {
-  await call({ action: 'disconnect' });
-  set({ connected: false });
+/** Disconnect one mailbox (by address), or all of them. */
+export async function disconnectOutlook(email?: string) {
+  const r = await call({ action: 'disconnect', ...(email ? { email } : {}) });
+  set({ ...(r as unknown as MailStatus), busy: false });
 }
 
 export function useMailStatus(): MailStatus {

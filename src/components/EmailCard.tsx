@@ -31,21 +31,32 @@ function MailBar() {
       </div>
     );
   }
+  const accounts = mail.accounts?.length ? mail.accounts : [{ email: mail.email ?? '', last_sync: mail.last_sync ?? null, reconnect: mail.reconnect }];
+  const addAnother = () => connectOutlook().catch((e) => toast({ message: (e as Error).message }));
   return (
     <div className="em-mail on">
       <span className="em-mail-text">
-        <b>📬 Outlook{mail.email ? ` · ${mail.email}` : ''}</b>
-        <small>{mail.reconnect ? 'Microsoft needs you to sign in again.' : mail.busy ? 'Checking for new mail…' : `Checked ${ago(mail.last_sync)}`}</small>
+        <b>📬 Outlook{accounts.length > 1 ? ` · ${accounts.length} inboxes` : accounts[0].email ? ` · ${accounts[0].email}` : ''}</b>
+        <small>{mail.busy ? 'Checking for new mail…' : accounts.some((a) => a.reconnect) ? 'One inbox needs you to sign in again.' : `Checked ${ago(mail.last_sync)}`}</small>
       </span>
-      {mail.reconnect
-        ? <button type="button" className="btn small primary" onClick={() => connectOutlook().catch((e) => toast({ message: (e as Error).message }))}>Sign in</button>
-        : <button type="button" className="btn small" disabled={mail.busy} onClick={async () => {
-            const r = await syncMail(store.reload, true);
-            if (r) toast({ message: r.added || r.updated || r.closed ? [r.added && `${r.added} new`, r.updated && `${r.updated} replied`, r.closed && `${r.closed} ticked off`].filter(Boolean).join(' · ') : 'Nothing new that needs you' });
-          }}>{mail.busy ? '…' : 'Sync'}</button>}
+      <button type="button" className="btn small" disabled={mail.busy} onClick={async () => {
+        const r = await syncMail(store.reload, true);
+        if (r) toast({ message: r.added || r.updated || r.closed ? [r.added && `${r.added} new`, r.updated && `${r.updated} replied`, r.closed && `${r.closed} ticked off`].filter(Boolean).join(' · ') : 'Nothing new that needs you' });
+      }}>{mail.busy ? '…' : 'Sync'}</button>
       <details className="em-mail-more">
         <summary aria-label="Outlook options">⋯</summary>
-        <button type="button" className="link-btn" onClick={() => { if (confirm('Disconnect Outlook? Emails already on the card stay.')) disconnectOutlook().catch((e) => toast({ message: (e as Error).message })); }}>Disconnect Outlook</button>
+        <div className="em-mail-pop">
+        <ul className="em-accounts">
+          {accounts.map((a) => (
+            <li key={a.email}>
+              <span>{a.email || 'Outlook'}{a.reconnect && <small> · sign in again</small>}</span>
+              {a.reconnect && <button type="button" className="link-btn" onClick={addAnother}>Sign in</button>}
+              <button type="button" className="link-btn" onClick={() => { if (confirm(`Disconnect ${a.email || 'this inbox'}? Emails already on the card stay.`)) disconnectOutlook(a.email).catch((e) => toast({ message: (e as Error).message })); }}>Disconnect</button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="link-btn" onClick={addAnother}>+ Add another inbox</button>
+        </div>
       </details>
       {mail.problem && <p className="note em-mail-problem">{mail.problem}</p>}
     </div>

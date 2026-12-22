@@ -2,7 +2,7 @@
 //  { action: 'start', redirect }          -> { url }   Microsoft sign-in page
 //  { action: 'finish', code, redirect }   -> same as sync, after saving the (encrypted) sign-in
 //  { action: 'sync' }                     -> { connected, email, added, updated, closed }
-//  { action: 'disconnect' }               -> { connected: false }
+//  { action: 'disconnect', email? }       -> same as sync (one mailbox, or all without email)
 // Only you (signed in to the app) can call it. The Microsoft sign-in is stored encrypted, and only
 // sender, subject and a short preview of each new email are read. Nothing is sent anywhere else
 // except to Claude, which decides what needs you.
@@ -128,16 +128,30 @@ const addDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().sl
 const validDay = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= addDays(0) ? d : null);
 const clip = (s: string, n: number) => (s ?? '').trim().slice(0, n);
 
+type Conn = { email: string; token_enc: string; last_sync: string | null };
+
+/** Check every connected mailbox (you can connect more than one). */
 async function sync(token: string) {
   const q = db(token);
-  const rows = (await q('mail_connections?select=email,token_enc,last_sync')) as { email: string; token_enc: string; last_sync: string | null }[];
-  const conn = rows[0];
-  if (!conn) return { connected: false };
+  const rows = (await q('mail_connections?select=email,token_enc,last_sync&order=created_at')) as Conn[];
+  if (!rows.length) return { connected: false, accounts: [] };
+  let added = 0, updated = 0, closed = 0;
+  const accounts: { email: string; last_sync: string | null; reconnect?: boolean }[] = [];
+  for (const conn of rows) {
+    const r = await syncOne(q, conn);
+    accounts.push({ email: conn.email, last_sync: r.last_sync ?? conn.last_sync, ...(r.reconnect ? { reconnect: true } : {}) });
+    added += r.added ?? 0; updated += r.updated ?? 0; closed += r.closed ?? 0;
+  }
+  const last = accounts.map((a) => a.last_sync ?? '').sort().pop() || null;
+  return { connected: true, accounts, email: accounts.map((a) => a.email).join(' · '), reconnect: accounts.some((a) => a.reconnect), added, updated, closed, last_sync: last };
+}
+
+async function syncOne(q: ReturnType<typeof db>, conn: Conn): Promise<{ added?: number; updated?: number; closed?: number; last_sync?: string; reconnect?: boolean }> {
   let t;
   try {
     t = await tokens({ grant_type: 'refresh_token', refresh_token: unlock(conn.token_enc) });
   } catch (e) {
-    if ((e as { code?: string }).code === 'invalid_grant' || /unsupported state|auth/i.test(String(e))) return { connected: true, email: conn.email, reconnect: true };
+    if ((e as { code?: string }).code === 'invalid_grant' || /unsupported state|auth/i.test(String(e))) return { reconnect: true };
     throw e;
   }
   const since = conn.last_sync ?? new Date(Date.now() - 3 * 864e5).toISOString();
@@ -200,8 +214,8 @@ async function sync(token: string) {
     });
   }
   if (add.length) await q('email_items', { method: 'POST', body: JSON.stringify(add) });
-  await q('mail_connections?provider=eq.outlook', { method: 'PATCH', body: JSON.stringify({ last_sync: started, ...(t.refresh_token ? { token_enc: lock(t.refresh_token) } : {}) }) });
-  return { connected: true, email: conn.email, added: add.length, updated, closed, last_sync: started };
+  await q(`mail_connections?email=eq.${encodeURIComponent(conn.email)}`, { method: 'PATCH', body: JSON.stringify({ last_sync: started, ...(t.refresh_token ? { token_enc: lock(t.refresh_token) } : {}) }) });
+  return { added: add.length, updated, closed, last_sync: started };
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -224,7 +238,7 @@ export async function POST(req: Request): Promise<Response> {
       const t = await tokens({ grant_type: 'authorization_code', code: body.code, redirect_uri: redirect });
       if (!t.refresh_token) return json(502, { error: 'no_refresh' });
       const me = await graph<{ mail: string | null; userPrincipalName: string }>(t.access_token, '/me?$select=mail,userPrincipalName');
-      await db(token)('mail_connections', {
+      await db(token)('mail_connections?on_conflict=user_id,email', {
         method: 'POST', headers: { prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({ provider: 'outlook', email: (me.mail ?? me.userPrincipalName ?? '').slice(0, 200), token_enc: lock(t.refresh_token), last_sync: new Date(Date.now() - 3 * 864e5).toISOString() }),
       });
@@ -232,8 +246,9 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (body.action === 'sync') return json(200, await sync(token));
     if (body.action === 'disconnect') {
-      await db(token)('mail_connections?provider=eq.outlook', { method: 'DELETE' });
-      return json(200, { connected: false });
+      const one = body.email ? `&email=eq.${encodeURIComponent(String(body.email))}` : '';
+      await db(token)(`mail_connections?provider=eq.outlook${one}`, { method: 'DELETE' });
+      return json(200, await sync(token));
     }
     return json(400, { error: 'bad_request' });
   } catch (error) {
