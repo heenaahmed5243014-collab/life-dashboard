@@ -1,5 +1,5 @@
 // Job search as a mountain climb: one climber (you) who goes up the ridge with every
-// application sent. Milestones sit on the ridge; the summit is the next big number.
+// application sent this year. The summit is the year's goal.
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import { Plus } from 'lucide-react';
@@ -14,21 +14,14 @@ const RAW: [number, number][] = [[0, 600], [110, 565], [200, 545], [250, 560], [
 // Squashed to 70% height so the scene is wide and slim.
 const squash = (y: number) => 36 + y * 0.7;
 const RIDGE: [number, number][] = RAW.map(([x, y]) => [x, squash(y)]);
-const STOP_IDX = [1, 4, 6, 8, 11]; // start, three milestones, summit
 const SEEN = 'ld:climb-count';
 
-// Milestones grow with you: 10, 25, 50, 100, then 25, 50, 100, 200 and so on.
-function milestonesFor(n: number): number[] {
-  let m = [10, 25, 50, 100];
-  while (n >= m[3]) m = [m[1], m[2], m[3], m[3] * 2];
-  return [0, ...m];
-}
-// An application count to a point on the ridge.
-function ridgeAt(n: number, stops: number[]): [number, number] {
-  let k = stops.length - 2;
-  for (let i = 0; i < stops.length - 1; i++) if (n < stops[i + 1]) { k = i; break; }
-  const f = Math.min(1, Math.max(0, (n - stops[k]) / (stops[k + 1] - stops[k])));
-  const t = STOP_IDX[k] + f * (STOP_IDX[k + 1] - STOP_IDX[k]);
+// The summit is this year's goal; if you pass it, the goal doubles.
+const goalFor = (n: number) => { let g = 100; while (n >= g) g *= 2; return g; };
+const START = 1, SUMMIT = 11; // ridge points where the climb starts and peaks
+// A count of applications to a point on the ridge.
+function ridgeAt(n: number, goal: number): [number, number] {
+  const t = START + Math.min(1, Math.max(0, n / goal)) * (SUMMIT - START);
   const i = Math.min(RIDGE.length - 2, Math.floor(t));
   const g = t - i;
   return [RIDGE[i][0] + (RIDGE[i + 1][0] - RIDGE[i][0]) * g, RIDGE[i][1] + (RIDGE[i + 1][1] - RIDGE[i][1]) * g];
@@ -57,7 +50,7 @@ function Hiker({ stride }: { stride: MotionValue<number> }) {
   );
 }
 
-// The dial: how far from the last milestone to the next, with a + to log an application.
+// The dial: how far through this year's goal, with a + to log an application.
 function Dial({ total, prev, next, onAdd }: { total: number; prev: number; next: number; onAdd: () => void }) {
   const share = Math.max(0, Math.min(1, (total - prev) / Math.max(1, next - prev)));
   return (
@@ -67,7 +60,7 @@ function Dial({ total, prev, next, onAdd }: { total: number; prev: number; next:
         <motion.circle cx="60" cy="60" r="50" fill="none" stroke="#1C1C1C" strokeWidth="12" strokeLinecap="round" transform="rotate(-90 60 60)"
           initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, share) }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} />
       </svg>
-      <div className="climb-dial-mid"><b><Count value={total} /></b><span>applied</span></div>
+      <div className="climb-dial-mid"><b><Count value={total} /></b><span>this year</span></div>
       <button type="button" className="climb-plus" aria-label="Add an application" onClick={onAdd}><Plus size={22} strokeWidth={2.6} /></button>
     </div>
   );
@@ -78,14 +71,15 @@ export default function MountainClimb(_props: { compact?: boolean }) {
   const work = useWorkMode();
   const reduce = useReducedMotion();
   const job = store.domains.find((d) => d.name === 'Job search');
-  // Every application ever sent counts, closed ones too: it's the climb, not the outcome.
-  const apps = useMemo(() => (job ? store.tasks.filter((t) => t.domain_id === job.id && t.kind === 'project' && t.status !== 'not_doing') : []), [store.tasks, job]);
+  // Applications sent this year, closed ones too: it's the climb, not the outcome.
+  const year = String(new Date().getFullYear());
+  const apps = useMemo(() => (job ? store.tasks.filter((t) => t.domain_id === job.id && t.kind === 'project' && t.status !== 'not_doing' && (t.created_at ?? '').startsWith(year)) : []), [store.tasks, job, year]);
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const total = apps.length;
   const interviews = apps.filter((t) => t.stage === 'Interview' || t.stage === 'Offer').length;
-  const stops = milestonesFor(total);
+  const goal = goalFor(total);
   const [from] = useState(() => Math.min(readSeen(), total));
 
   const n = useMotionValue(from);
@@ -95,17 +89,14 @@ export default function MountainClimb(_props: { compact?: boolean }) {
     return () => c.stop();
   }, [total, reduce, n]);
   useEffect(() => { try { localStorage.setItem(SEEN, String(total)); } catch { /* private mode */ } }, [total]);
-  const x = useTransform(n, (v) => ridgeAt(v, stops)[0]);
-  const y = useTransform(n, (v) => ridgeAt(v, stops)[1] - 3);
+  const x = useTransform(n, (v) => ridgeAt(v, goal)[0]);
+  const y = useTransform(n, (v) => ridgeAt(v, goal)[1] - 3);
   // Legs stride while the count is moving, and stand still once arrived.
   const stride = useTransform(n, (v) => (Math.abs(v - total) < 0.01 ? 0 : Math.sin(v * Math.PI * 2) * 28));
 
   if (!job || work.active) return null;
 
-  const next = stops.find((s) => s > total) ?? stops[4];
-  const reachedIdx = stops.reduce((hi, s, i) => (total >= s ? i : hi), 0);
-  const [hx] = ridgeAt(total, stops);
-  const prev = [...stops].reverse().find((s) => s <= total) ?? 0;
+  const [hx] = ridgeAt(total, goal);
   const add = (e?: React.FormEvent) => {
     e?.preventDefault();
     const title = name.trim() || `Application ${total + 1}`;
@@ -113,7 +104,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
     setName(''); setAdding(false);
     toast({ message: `${title} added. One step up!`, undo: () => store.updateTask(t.id, { status: 'not_doing' }) });
   };
-  const done = RIDGE.filter(([px]) => px <= hx).concat([ridgeAt(total, stops)]);
+  const done = RIDGE.filter(([px]) => px <= hx).concat([ridgeAt(total, goal)]);
 
   return (
     <section className="climb card">
@@ -124,7 +115,7 @@ export default function MountainClimb(_props: { compact?: boolean }) {
         </div>
       </div>
 
-      <svg className="climb-svg" viewBox="0 80 1200 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent. Next milestone ${next}.`}>
+      <svg className="climb-svg" viewBox="0 80 1200 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${total} applications sent in ${year}, goal ${goal}.`}>
         <defs>
           <linearGradient id="climb-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E3EFF9" /><stop offset="1" stopColor="#F9F9F7" /></linearGradient>
           <pattern id="climb-hatch" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -148,31 +139,21 @@ export default function MountainClimb(_props: { compact?: boolean }) {
           <motion.polyline points={pts(done)} fill="none" stroke="#1C1C1C" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round"
             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1], delay: 0.3 }} />
         )}
-        {STOP_IDX.map((ri, i) => {
-          const [cx, cy] = RIDGE[ri];
-          const summit = i === 4;
-          const reached = i <= reachedIdx && total > 0;
-          const ly = summit ? cy + 30 : cy - 96;
-          const lx = summit ? cx - 36 : cx;
-          const below = false;
-          return (
-            <g key={ri}>
-              {!summit && <line x1={cx} y1={below ? cy + 16 : cy - 16} x2={cx} y2={below ? ly - 76 : ly + 14} stroke="#1C1C1C" strokeOpacity="0.3" strokeWidth="2.5" />}
-              <circle cx={cx} cy={cy} r={reached ? 16 : 13} fill={reached ? '#E4F35A' : '#fff'} stroke="#1C1C1C" strokeWidth="5" />
-              <text x={lx} y={ly - 32} textAnchor={summit ? 'end' : 'middle'} fontSize="46" fontWeight="800" fill="#1C1C1C">{i === 0 ? 'Start' : stops[i]}</text>
-              <text x={lx} y={ly + 6} textAnchor={summit ? 'end' : 'middle'} fontSize="30" fill="#5E5E59">{i === 0 ? 'first step' : 'applied'}</text>
-            </g>
-          );
-        })}
+        {/* A flag on the summit: this year's goal */}
+        <g transform={`translate(${RIDGE[SUMMIT][0]} ${RIDGE[SUMMIT][1]})`}>
+          <line x1="0" y1="0" x2="0" y2="-58" stroke="#1C1C1C" strokeWidth="5" strokeLinecap="round" />
+          <motion.path d="M0 -58 L40 -46 L0 -34 Z" fill="#E4F35A" stroke="#1C1C1C" strokeWidth="4" strokeLinejoin="round"
+            animate={{ skewY: [0, -6, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
+        </g>
         <motion.g style={{ x, y }}><Hiker stride={stride} /></motion.g>
       </svg>
 
       <div className="climb-foot">
-        <Dial total={total} prev={prev} next={next} onAdd={() => setAdding((v) => !v)} />
+        <Dial total={total} prev={0} next={goal} onAdd={() => setAdding((v) => !v)} />
         <div className="climb-foot-text">
-          <span className="eyebrow">Next milestone</span>
-          <b className="climb-next">{next} applied</b>
-          <span className="muted small">{total === 0 ? 'Tap + when you send your first one.' : `${next - total} more to go${interviews ? ` · ${interviews} reached interview` : ''}`}</span>
+          <span className="eyebrow">Sent in {year}</span>
+          <b className="climb-next">{total} of {goal}</b>
+          <span className="muted small">{total === 0 ? 'Tap + when you send your first one.' : `${goal - total} more to the top${interviews ? ` · ${interviews} reached interview` : ''}`}</span>
           {total > 0 && <button type="button" className="link-btn climb-more" onClick={() => go(`/area/${job.id}`)}>All applications</button>}
         </div>
       </div>
