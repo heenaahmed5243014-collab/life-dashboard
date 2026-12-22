@@ -31,6 +31,7 @@ import { PinGate, useMoneyMask } from '../pin';
 import WeightCard, { WeightHidden } from '../components/WeightCard';
 import QuickWin from '../components/QuickWin';
 import GlanceDeck from '../components/GlanceDeck';
+import PlanDeck from '../components/PlanDeck';
 import WeekProgress from '../components/WeekProgress';
 import MirrorCard, { QUIET_RE } from '../components/MirrorCard';
 import { DurationPicker, hasSessions, isGym, plannedSession, SessionPicker } from '../components/GymSessions';
@@ -166,6 +167,7 @@ export function PlanDayScreen() {
     <>
       <main className="page planner-page">
         <PlanTabs current="day" />
+        <PlanDeck now={now} day={day} onPick={(d) => { setDay(d); requestAnimationFrame(() => document.querySelector('.day-strip')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }} />
         <DayStrip days={week} selected={day} now={now} onPick={setDay} />
         {!isToday && plan.anytime.length > 0 && (
           <section className="section">

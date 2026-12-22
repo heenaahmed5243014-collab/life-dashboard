@@ -2544,3 +2544,7 @@ button.mb-tile { cursor: pointer; }
 .glance-deck { display: flex; flex-direction: column; gap: 12px; }
 .glance-body, .glance-week { display: flex; flex-direction: column; gap: 12px; }
 .money-deck { display: flex; flex-direction: column; gap: 12px; }
+.routine-deck, .plan-deck { display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
+.plan-head { gap: 12px; }
+.plan-slider .mb-slider-btn { font-size: 0.84rem; padding: 0 4px; }
+.mb-lens-plot.short { height: 120px; }

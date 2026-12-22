@@ -10,6 +10,8 @@ import { daysLabel, longDate, today, WEEKDAY_LETTER } from '../dates';
 import { go } from '../router';
 import Nav from '../components/Nav';
 import PlanTabs from '../components/PlanTabs';
+import RoutineDeck from '../components/RoutineDeck';
+import { Slider } from '../components/ui/motion-bits';
 import { openQuickAdd } from '../components/QuickAdd';
 import { Check, Plus } from '../icons';
 
@@ -26,12 +28,11 @@ export default function RoutinesScreen() {
           <p className="muted lead">Streaks only count the days a routine is due. A missed day just starts a new run.</p>
         </header>
 
+        <RoutineDeck now={now} />
+
         {store.healthReady !== false && <MoveCard />}
 
-        <div className="segmented area-tabs" role="tablist" aria-label="View">
-          <button type="button" role="tab" aria-selected={tab === 'week'} className={tab === 'week' ? 'seg on' : 'seg'} onClick={() => setTab('week')}>This week</button>
-          <button type="button" role="tab" aria-selected={tab === 'month'} className={tab === 'month' ? 'seg on' : 'seg'} onClick={() => setTab('month')}>Monthly summary</button>
-        </div>
+        <Slider label="Routines view" value={tab} onChange={setTab} items={[{ id: 'week', label: 'This week' }, { id: 'month', label: 'Monthly summary' }]} />
 
         {tab === 'month' && <MonthSummary />}
         {tab === 'week' && (<>

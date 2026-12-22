@@ -38,7 +38,7 @@ export function Land({ i = 0, className, children, style }: { i?: number; classN
 }
 
 /** Equal-width segmented switch whose pill glides between options. */
-export function Slider<T extends string>({ items, value, onChange, label, className = '' }: { items: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
+export function Slider<T extends string>({ items, value, onChange, label, className = '', fromIndex }: { items: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string; className?: string; fromIndex?: number }) {
   const i = Math.max(0, items.findIndex((x) => x.id === value));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -50,7 +50,7 @@ export function Slider<T extends string>({ items, value, onChange, label, classN
   return (
     <div role="tablist" aria-label={label} onKeyDown={onKey} className={`mb-slider ${className}`} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       <span className="mb-slider-track" style={{ width: `calc((100% - 8px) / ${items.length})` }} aria-hidden="true">
-        <motion.span className="mb-slider-pill" initial={false} animate={{ x: `${i * 100}%` }} transition={{ duration: 0.5, ease: EXPO }} />
+        <motion.span className="mb-slider-pill" initial={fromIndex !== undefined && fromIndex !== i ? { x: `${fromIndex * 100}%` } : false} animate={{ x: `${i * 100}%` }} transition={{ duration: 0.5, ease: EXPO }} />
       </span>
       {items.map((it) => {
         const on = it.id === value;
@@ -136,17 +136,17 @@ export function Tile({ i = 0, tone, label, figure, foot, art, onClick, vacant = 
 }
 
 /** Monthly bars with a highlighted lens that glides to the month you touch, and a tooltip that rides along. */
-export function LensBars({ labels, values, format, avgLabel, detail, start }: {
-  labels: string[]; values: number[]; format: (n: number) => string; avgLabel?: string; detail?: (i: number) => ReactNode; start?: number;
+export function LensBars({ labels, values, format, avgLabel, detail, start, onPick, avg: avgIn, max: maxIn, short = false }: {
+  labels: string[]; values: number[]; format: (n: number) => string; avgLabel?: string; detail?: (i: number) => ReactNode; start?: number; onPick?: (i: number) => void;
+  /** The average line; defaults to the mean of every value. */ avg?: number; max?: number; short?: boolean;
 }) {
   const n = values.length;
   const [shown, setShown] = useState(start ?? n - 1);
   const [pinned, setPinned] = useState(start ?? n - 1);
   const cols = useRef<HTMLDivElement>(null);
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
-  const max = Math.max(1, ...values) * 1.08;
-  const done = values.filter((v) => v > 0);
-  const avg = done.length ? done.reduce((a, b) => a + b, 0) / done.length : 0;
+  const max = maxIn ?? Math.max(1, ...values) * 1.08;
+  const avg = avgIn ?? (n ? values.reduce((a, b) => a + b, 0) / n : 0);
   const fill = (v: number) => (1 - Math.min(1, v / max)) * 100;
   const at = (x: number) => {
     const b = cols.current?.getBoundingClientRect();
@@ -162,7 +162,7 @@ export function LensBars({ labels, values, format, avgLabel, detail, start }: {
   const w = `calc(100% / ${n})`;
   return (
     <div className="mb-lens">
-      <div className="mb-lens-plot">
+      <div className={short ? 'mb-lens-plot short' : 'mb-lens-plot'}>
         {avg > 0 && (
           <motion.div className="mb-lens-avg" initial={{ top: '100%', opacity: 0 }} animate={{ top: `${fill(avg)}%`, opacity: 1 }} transition={{ duration: 1, ease: EXPO, delay: 0.6 }} aria-hidden="true">
             <span>{avgLabel ?? 'avg'} {format(avg)}</span>
@@ -175,6 +175,7 @@ export function LensBars({ labels, values, format, avgLabel, detail, start }: {
           onPointerMove={(e) => { const i = at(e.clientX); if (i !== shown) setShown(i); }}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setShown(pinned); }}
           onPointerDown={(e) => { const i = at(e.clientX); setPinned(i); setShown(i); }}
+          onPointerUp={(e) => { if (onPick) onPick(at(e.clientX)); }}
         >
           <motion.div className="mb-lens-glide" style={{ width: w }} initial={false} animate={{ x: `${shown * 100}%` }} transition={{ duration: 0.5, ease: EXPO }} aria-hidden="true">
             <span className="mb-lens-slot">
@@ -191,7 +192,7 @@ export function LensBars({ labels, values, format, avgLabel, detail, start }: {
               tabIndex={i === pinned ? 0 : -1}
               aria-label={`${m}: ${format(values[i] ?? 0)}`}
               onFocus={() => setShown(i)}
-              onKeyDown={onKey(i)}
+              onKeyDown={(e) => { if (onPick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(i); } else onKey(i)(e); }}
               className="mb-lens-col"
             >
               <span className="mb-lens-slot">

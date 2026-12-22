@@ -94,6 +94,7 @@ export default function MoneyDeck({ now, perWeek, nextPayday, dueTotal, dueCount
                   labels={months.map((m) => MONTHS[Number(m.key.slice(5, 7)) - 1])}
                   values={months.map((m) => m.total)}
                   format={gbp}
+                  avg={(() => { const v = months.slice(0, -1).filter((m) => m.total > 0); return v.length ? v.reduce((a, m) => a + m.total, 0) / v.length : undefined; })()}
                   avgLabel="avg"
                   detail={(i) => (i === months.length - 1 ? 'so far this month' : `in ${MONTHS[Number(months[i].key.slice(5, 7)) - 1]}`)}
                 />
