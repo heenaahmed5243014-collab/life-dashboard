@@ -2572,4 +2572,31 @@ button.mb-tile { cursor: pointer; }
 .climb-actions { display: flex; align-items: center; gap: 14px; }
 .climb-actions .link-btn { white-space: nowrap; }
 /* Wide and slim: the picture runs to the card's edges */
-.climb .climb-svg { width: calc(100% + 32px); margin: 0 -16px; border-radius: 0; aspect-ratio: 1200 / 540; }
+.climb .climb-svg { width: calc(100% + 32px); margin: 0 -16px; border-radius: 0; aspect-ratio: 1200 / 420; }
+.climb-foot { display: flex; align-items: center; gap: 18px; }
+.climb-dial { position: relative; width: 116px; height: 116px; flex: none; }
+.climb-dial svg { width: 100%; height: 100%; display: block; }
+.climb-dial-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.climb-dial-mid b { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; }
+.climb-dial-mid span { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.climb-plus { position: absolute; right: -4px; bottom: -4px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); background: #1C1C1C; color: #E4F35A; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.climb-plus:active { transform: scale(0.94); }
+.climb-foot-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.climb-next { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+.climb-add { display: flex; gap: 8px; overflow: hidden; }
+.climb-add .input { flex: 1; min-width: 0; }
+.climb-foot { display: flex; align-items: center; gap: 18px; }
+.climb-dial { position: relative; width: 116px; height: 116px; flex: none; }
+.climb-dial svg { width: 100%; height: 100%; display: block; }
+.climb-dial-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.climb-dial-mid b { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; }
+.climb-dial-mid span { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.climb-plus { position: absolute; right: -4px; bottom: -4px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); background: #1C1C1C; color: #E4F35A; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.climb-plus:active { transform: scale(0.94); }
+.climb-foot-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.climb-next { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+.climb-add { display: flex; gap: 8px; overflow: hidden; }
+.climb-add .input { flex: 1; min-width: 0; }
+.climb .climb-dial-mid b { font-size: 2.1rem; font-weight: 800; color: var(--ink); }
+.climb .climb-dial-mid b * { font: inherit; color: inherit; }
+.climb-plus { border: none; box-shadow: 0 6px 14px rgba(28, 28, 28, 0.22); }
