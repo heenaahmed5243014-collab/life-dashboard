@@ -5,10 +5,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 export type CardId = 'today' | 'glance' | 'climb' | 'quick' | 'quest' | 'top' | 'slip' | 'subs' | 'onboard' | 'smm' | 'email' | 'routines' | 'mirror' | 'todos' | 'plan' | 'next' | 'soon' | 'week' | 'money' | 'weight' | 'cycle';
 
 export const CARDS: { id: CardId; emoji: string; label: string }[] = [
+  { id: 'climb', emoji: '⛰️', label: 'Job search climb' },
   { id: 'next', emoji: '👉', label: 'Do this next' },
   { id: 'today', emoji: '✅', label: 'Today (Top 3 and to-dos)' },
   { id: 'glance', emoji: '🔢', label: 'At a glance tiles' },
-  { id: 'climb', emoji: '⛰️', label: 'Job search climb' },
   { id: 'quick', emoji: '⚡', label: 'Quick buttons' },
   { id: 'quest', emoji: '🗺️', label: 'Daily quests' },
   { id: 'top', emoji: '⭐', label: 'Top 3' },
@@ -32,7 +32,7 @@ export const CARDS: { id: CardId; emoji: string; label: string }[] = [
 export interface CardPref { id: CardId; show: boolean; fold: boolean; col?: 'main' | 'rail' }
 
 /** Cards that sit in the right-hand column on desktop unless you move them. */
-export const RAIL_DEFAULT = new Set<CardId>(['glance', 'climb', 'next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week', 'cycle']);
+export const RAIL_DEFAULT = new Set<CardId>(['glance', 'next', 'slip', 'subs', 'email', 'soon', 'money', 'weight', 'week', 'cycle']);
 export const colOf = (p: CardPref): 'main' | 'rail' => p.col ?? (RAIL_DEFAULT.has(p.id) ? 'rail' : 'main');
 
 // v2: the simpler Today. Only Do this next, Today and the tiles show at first;
@@ -46,7 +46,13 @@ export function readLayout(): CardPref[] {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as CardPref[] | null;
     if (!Array.isArray(saved)) return DEFAULT;
-    const known = saved.filter((p) => CARDS.some((c) => c.id === p.id));
+    let known = saved.filter((p) => CARDS.some((c) => c.id === p.id));
+    // Once: the job search climb moved to the very top (main column, shown).
+    if (localStorage.getItem('ld:climb-top') !== '1') {
+      known = [{ id: 'climb', show: true, fold: false }, ...known.filter((p) => p.id !== 'climb')];
+      localStorage.setItem('ld:climb-top', '1');
+      localStorage.setItem(KEY, JSON.stringify(known));
+    }
     // Cards added in later versions go in their default place.
     for (const c of DEFAULT) if (!known.some((p) => p.id === c.id)) known.splice(DEFAULT.indexOf(c), 0, c);
     return known;
