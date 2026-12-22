@@ -52,7 +52,7 @@ export async function finishOutlookIfReturning(onDone: () => void): Promise<bool
   if ((!code && !err) || !state || state !== expected) return false;
   try { sessionStorage.removeItem(STATE_KEY); } catch { /* ignore */ }
   history.replaceState(null, '', location.pathname + '#/');
-  if (err) { set({ ...status, problem: 'Outlook wasn’t connected. You can try again from the Email card.' }); return true; }
+  if (err) { const why = (q.get('error_description') ?? err).split(/\r?\n/)[0].slice(0, 240); set({ ...status, problem: `Outlook wasn’t connected. Microsoft said: ${why}` }); return true; }
   set({ ...status, busy: true });
   try {
     const r = await call({ action: 'finish', code, redirect: redirect() });
