@@ -18,7 +18,7 @@ const SEEN = 'ld:climb-count';
 
 // The summit is this year's goal; if you pass it, the goal doubles.
 const GOAL_KEY = 'ld:applications-goal';
-const readGoal = () => { try { return Number(localStorage.getItem(GOAL_KEY)) || 500; } catch { return 500; } };
+const readGoal = () => { try { return Number(localStorage.getItem(GOAL_KEY)) || 1000; } catch { return 1000; } };
 const START = 1, SUMMIT = 11; // ridge points where the climb starts and peaks
 // A count of applications to a point on the ridge.
 function ridgeAt(n: number, goal: number): [number, number] {
