@@ -2548,3 +2548,24 @@ button.mb-tile { cursor: pointer; }
 .plan-head { gap: 12px; }
 .plan-slider .mb-slider-btn { font-size: 0.84rem; padding: 0 4px; }
 .mb-lens-plot.short { height: 120px; }
+
+/* Job search climb */
+.climb { display: flex; flex-direction: column; gap: 10px; }
+.climb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.climb-head .h2 { margin: 2px 0 0; }
+.climb-alt { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.climb-alt b { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
+.climb-alt span { font-size: 0.75rem; color: var(--muted); }
+.climb-sub { margin: 0; }
+.climb-svg { display: block; width: 100%; height: auto; border-radius: 18px; touch-action: manipulation; }
+.climb-svg g[role="button"]:focus-visible { outline: none; }
+.climb-svg g[role="button"]:focus-visible circle { stroke: #1C1C1C; }
+.climb-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 16px; background: #F4F4F2; }
+.climb-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.climb-pick-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.climb-pick-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.climb-pick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.climb-closed { display: flex; flex-direction: column; gap: 6px; }
+.climb-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.climb-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
+.climb-more { align-self: flex-start; }

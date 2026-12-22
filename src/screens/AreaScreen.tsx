@@ -1,5 +1,6 @@
 // One area, kept calm: the next 3 things first, then each group folded to one line.
 // Tap a group to open it. Ideas, notes and goals live in "Someday" at the bottom.
+import MountainClimb from '../components/MountainClimb';
 import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { allReturns, areaConfig, groupOf, isFinalStage } from '../areas';
@@ -133,6 +134,7 @@ export default function AreaScreen({ id, tab: startTab }: { id: string; tab?: st
           <h1 className="h1 area-h1"><AreaTile name={d.name} color={d.color} big />{d.name}</h1>
           <p className="sub">{todo === 0 ? 'All clear here.' : `${todo} thing${todo === 1 ? '' : 's'} to do. Just start with the first one.`}</p>
         </header>
+        {d.name === 'Job search' && <MountainClimb />}
 
         {hasTabs && (
           <div className="segmented area-tabs" role="tablist" aria-label={`${d.name} sections`}>

@@ -32,6 +32,7 @@ import WeightCard, { WeightHidden } from '../components/WeightCard';
 import QuickWin from '../components/QuickWin';
 import GlanceDeck from '../components/GlanceDeck';
 import PlanDeck from '../components/PlanDeck';
+import MountainClimb from '../components/MountainClimb';
 import WeekProgress from '../components/WeekProgress';
 import MirrorCard, { QUIET_RE } from '../components/MirrorCard';
 import { DurationPicker, hasSessions, isGym, plannedSession, SessionPicker } from '../components/GymSessions';
@@ -568,6 +569,7 @@ function TodayBody() {
     glance: (
       <GlanceDeck now={now} routines={data.routines} cyc={cyc} showCycle={!work.active} replies={replies} mask={mask} />
     ),
+    climb: <MountainClimb compact />,
     quick: (
       <>
         <div className="glance" aria-label="Today at a glance">
