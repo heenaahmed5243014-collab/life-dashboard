@@ -96,3 +96,7 @@ export interface Sender { account: string; address: string; name: string; count:
 export const listSenders = () => call({ action: 'senders' }) as Promise<{ senders: Sender[]; reconnect: string[] }>;
 export const unsubscribeSender = (s: Sender) => call({ action: 'unsubscribe', account: s.account, message: s.latestId }) as Promise<{ done?: boolean; open?: string; none?: boolean; reconnect?: boolean }>;
 export const tidySender = (s: Sender, folder?: string) => call({ action: 'tidy', account: s.account, address: s.address, ...(folder ? { folder } : {}) }) as Promise<{ moved?: number; reconnect?: boolean }>;
+export interface Mail { account: string; id: string; from: string; address: string; subject: string; preview: string; at: string; unread: boolean; bulk: boolean }
+export const listEmails = () => call({ action: 'emails' }) as Promise<{ emails: Mail[]; reconnect: string[] }>;
+export const moveEmail = (m: Mail, to: 'archive' | 'deleteditems' = 'archive') => call({ action: 'move', account: m.account, message: m.id, to }) as Promise<{ moved?: number; reconnect?: boolean }>;
+export const unsubscribeEmail = (m: Mail) => call({ action: 'unsubscribe', account: m.account, message: m.id }) as Promise<{ done?: boolean; open?: string; none?: boolean; reconnect?: boolean }>;

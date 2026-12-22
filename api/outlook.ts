@@ -321,6 +321,34 @@ async function tidy(q: ReturnType<typeof db>, account: string, address: string, 
   return { moved };
 }
 
+/** Your inbox emails, newest first, from every connected address (for swiping one by one). */
+async function emails(q: ReturnType<typeof db>) {
+  const rows = (await q('mail_connections?select=email&order=created_at')) as { email: string }[];
+  const out: { account: string; id: string; from: string; address: string; subject: string; preview: string; at: string; unread: boolean; bulk: boolean }[] = [];
+  const reconnect: string[] = [];
+  for (const { email } of rows) {
+    const access = await accessFor(q, email);
+    if (!access) { reconnect.push(email); continue; }
+    const res = await graph<{ value: (Msg & { isRead?: boolean })[] }>(access, `/me/mailFolders/inbox/messages?$select=id,from,subject,bodyPreview,receivedDateTime,isRead,inferenceClassification&$orderby=receivedDateTime desc&$top=60`);
+    for (const m of res.value) {
+      const address = (m.from?.emailAddress.address ?? '').toLowerCase();
+      out.push({ account: email, id: m.id, from: m.from?.emailAddress.name || address || 'Unknown sender', address, subject: m.subject ?? '(no subject)', preview: (m.bodyPreview ?? '').slice(0, 220), at: m.receivedDateTime ?? '', unread: !m.isRead, bulk: m.inferenceClassification === 'other' });
+    }
+  }
+  out.sort((a, b) => b.at.localeCompare(a.at));
+  return { emails: out, reconnect };
+}
+
+/** Move one email to Archive (or a named well-known folder such as junkemail). */
+async function moveOne(q: ReturnType<typeof db>, account: string, id: string, to = 'archive') {
+  const access = await accessFor(q, account);
+  if (!access) return { reconnect: true };
+  const dest = ['archive', 'junkemail', 'deleteditems'].includes(to) ? to : 'archive';
+  const res = await fetch(`${GRAPH}/me/messages/${encodeURIComponent(id)}/move`, { method: 'POST', headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' }, body: JSON.stringify({ destinationId: dest }) });
+  if (!res.ok) throw new Error(`Outlook ${res.status}: couldn’t move that email`);
+  return { moved: 1 };
+}
+
 export async function POST(req: Request): Promise<Response> {
   if (!SB_URL || !SB_KEY) return json(503, { error: 'not_configured' });
   if (!CLIENT_ID || !CLIENT_SECRET) return json(503, { error: 'outlook_not_configured' });
@@ -348,6 +376,8 @@ export async function POST(req: Request): Promise<Response> {
       return json(200, await sync(token));
     }
     if (body.action === 'sync') return json(200, await sync(token));
+    if (body.action === 'emails') return json(200, await emails(db(token)));
+    if (body.action === 'move') return json(200, await moveOne(db(token), String(body.account ?? ''), String(body.message ?? ''), body.to ? String(body.to) : undefined));
     if (body.action === 'senders') return json(200, await senders(db(token)));
     if (body.action === 'unsubscribe') return json(200, await unsubscribe(db(token), String(body.account ?? ''), String(body.message ?? '')));
     if (body.action === 'tidy') return json(200, await tidy(db(token), String(body.account ?? ''), String(body.address ?? ''), body.folder ? String(body.folder) : undefined));
