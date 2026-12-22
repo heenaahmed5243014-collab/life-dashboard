@@ -2615,3 +2615,5 @@ button.climb-next { border: none; background: none; padding: 0; font: inherit; f
 .em-accounts li { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
 .em-accounts li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .em-mail-pop { position: absolute; right: 0; top: 100%; z-index: 5; background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); width: min(280px, 80vw); display: flex; flex-direction: column; align-items: flex-start; }
+.climb .climb-plus, .climb .climb-minus { transition: box-shadow 0.25s ease, opacity 0.25s ease; }
+.climb .climb-plus:active, .climb .climb-minus:active { transform: none; }

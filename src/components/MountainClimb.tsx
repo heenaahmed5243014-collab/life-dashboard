@@ -1,7 +1,7 @@
 // Job search as a mountain climb: one climber (you) who goes up the ridge with every
 // application sent this year. The summit is the year's goal.
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, useSpring } from 'motion/react';
 import { Minus, Plus } from 'lucide-react';
 import { useToast } from '../toast';
 import { useStore } from '../store';
@@ -54,16 +54,27 @@ function Hiker({ stride }: { stride: MotionValue<number> }) {
 // The dial: how far through this year's goal, with a + to log an application.
 function Dial({ total, prev, next, onAdd, onRemove }: { total: number; prev: number; next: number; onAdd: () => void; onRemove: () => void }) {
   const share = Math.max(0, Math.min(1, (total - prev) / Math.max(1, next - prev)));
+  // One soft spring drives the arc and the knob that rides its end, so every change glides.
+  const p = useSpring(0, { stiffness: 60, damping: 18, mass: 1 });
+  useEffect(() => { p.set(Math.max(0.012, share)); }, [share, p]);
+  const kx = useTransform(p, (v) => 60 + 50 * Math.sin(v * 2 * Math.PI));
+  const ky = useTransform(p, (v) => 60 - 50 * Math.cos(v * 2 * Math.PI));
   return (
     <div className="climb-dial">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="50" fill="none" stroke="#1C1C1C" strokeOpacity="0.08" strokeWidth="12" />
-        <motion.circle cx="60" cy="60" r="50" fill="none" stroke="#1C1C1C" strokeWidth="12" strokeLinecap="round" transform="rotate(-90 60 60)"
-          initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, share) }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} />
+        <defs>
+          <linearGradient id="climb-dial-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#C9DE3E" />
+            <stop offset="100%" stopColor="#1C1C1C" />
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#1C1C1C" strokeOpacity="0.07" strokeWidth="7" />
+        <motion.circle cx="60" cy="60" r="50" fill="none" stroke="url(#climb-dial-grad)" strokeWidth="7" strokeLinecap="round" transform="rotate(-90 60 60)" style={{ pathLength: p }} />
+        <motion.circle cx={kx} cy={ky} r="7.5" fill="#fff" stroke="#1C1C1C" strokeWidth="2.5" />
       </svg>
       <div className="climb-dial-mid"><b><Count value={total} /></b></div>
-      <button type="button" className="climb-minus" aria-label="Take off the last application" onClick={onRemove} disabled={total === 0}><Minus size={20} strokeWidth={2.6} /></button>
-      <button type="button" className="climb-plus" aria-label="Add an application" onClick={onAdd}><Plus size={22} strokeWidth={2.6} /></button>
+      <motion.button type="button" className="climb-minus" aria-label="Take off the last application" onClick={onRemove} disabled={total === 0} whileTap={{ scale: 0.88 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}><Minus size={20} strokeWidth={2.4} /></motion.button>
+      <motion.button type="button" className="climb-plus" aria-label="Add an application" onClick={onAdd} whileTap={{ scale: 0.88 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}><Plus size={22} strokeWidth={2.4} /></motion.button>
     </div>
   );
 }
